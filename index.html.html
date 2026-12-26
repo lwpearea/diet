@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>خطتي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fdf6f8;--card:#fff;--ink:#43303a;--muted:#836c77;--line:#f2e1e8;--accent:#eaa6bd;--strong:#a84c6c;--soft:#fcebf1;--on-accent:#3f1726;--tint-l:96%;--edge-l:88%;--bar-l:74%;--shadow:0 4px 18px #a84c6c12;color-scheme:light}
+:root[data-theme="dark"]{--bg:#1b1418;--card:#271e23;--ink:#f3e7ec;--muted:#bba4ae;--line:#3d2f36;--accent:#eab0c4;--strong:#f2bfd0;--soft:#3b2831;--on-accent:#3f1726;--tint-l:18%;--edge-l:32%;--bar-l:72%;--shadow:none;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+body,button,input,textarea,select,svg text{font-family:'IBM Plex Sans Arabic','Segoe UI',Tahoma,system-ui,sans-serif}
+body{background:var(--bg);color:var(--ink);line-height:1.6;font-variant-numeric:tabular-nums;padding-bottom:calc(40px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
+button{cursor:pointer;touch-action:manipulation;transition:transform .12s,background .2s,border-color .2s}
+button:active{transform:scale(.96)}
+button:disabled{opacity:.3;cursor:default}
+button,input,select,textarea{font-size:16px;color:var(--ink);border:1px solid var(--line);background:var(--card);border-radius:13px;min-height:44px;padding:6px 12px}
+textarea{width:100%;min-height:96px;resize:vertical}
+input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--accent);flex:none}
+:focus-visible{outline:3px solid var(--strong);outline-offset:2px}
+h1{font-size:1.2rem}h2{font-size:1.08rem}h3{font-size:.98rem}
+.wrap{max-width:760px;margin:auto;padding-inline:16px}
+header{padding-top:calc(10px + env(safe-area-inset-top))}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.between{justify-content:space-between}
+.nowrap{flex-wrap:nowrap}
+.grow{flex:1;min-width:0}
+.muted{color:var(--muted);font-size:.86rem}
+.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
+.pill{border-radius:99px;min-height:40px;font-size:.88rem;padding-inline:16px}
+.icon{min-width:44px;padding:0;font-size:1.3rem;line-height:1}
+.x{border:0;background:transparent;color:var(--muted);min-width:36px;min-height:36px;padding:0;font-size:1.2rem}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(8px + env(safe-area-inset-top)) 10px 8px}
+nav div{display:flex;gap:2px;max-width:728px;margin:auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px}
+nav button{flex:1;border:0;background:transparent;padding:0;font-size:.76rem;color:var(--muted);min-height:42px}
+nav button[aria-selected=true]{background:var(--accent);color:var(--on-accent);font-weight:700}
+main{animation:none}
+main.fade{animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-top:12px;box-shadow:var(--shadow)}
+.section{font-size:.84rem;color:var(--muted);margin:22px 4px 0;font-weight:600}
+/* بطاقة ملوّنة: اللون --h والتشبع --s */
+.item{background:hsl(var(--h) var(--s) var(--tint-l));border-color:hsl(var(--h) var(--s) var(--edge-l))}
+.bar{height:7px;border-radius:9px;background:var(--line);overflow:hidden;margin-block:10px}
+.bar i{display:block;height:100%;width:var(--w,0%);background:hsl(var(--h) var(--s) var(--bar-l));border-radius:9px;transition:width .3s}
+.pct,.big{font-weight:700}.big{font-size:1.55rem}
+.datebar input{flex:1;min-width:0;text-align:center}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:12px}
+.day{padding:4px 0;min-height:58px;line-height:1.3;background:hsl(340 var(--s,0%) var(--tint-l));border-color:transparent}
+.day small{display:block;font-size:.66rem;color:var(--muted)}
+.day.sel{border:2px solid var(--strong)}
+.day.today b{text-decoration:underline;text-underline-offset:4px}
+.day.rest{border:1px dashed var(--muted)}
+.day.period{box-shadow:inset 0 -3px #df7d8e}
+.marks{display:flex;gap:2px;justify-content:center;height:9px;align-items:center}
+.m{display:inline-block;width:7px;height:7px;border-radius:50%}
+.m.walk{background:#a67c4e}.m.pilates{background:#f79ac0}.m.res{background:#8fbbe6}.m.cardio{background:#bfaee8}.m.pm{background:#df7d8e}
+.goals{display:grid;gap:10px;margin-top:8px}
+.goals .card{margin:0}
+.num{width:100%;text-align:center;font-weight:600}
+.list{padding-block:4px}
+.habit{display:flex;align-items:center;gap:10px;padding-block:11px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.habit:last-child{border-bottom:0}
+.dot{width:8px;height:36px;border-radius:8px;background:hsl(var(--h) var(--s) var(--bar-l));flex:none}
+.toggle{min-width:76px;font-weight:600;font-size:.9rem}
+.toggle[aria-pressed=true]{background:hsl(var(--h,342) var(--s,62%) 80%);color:#36202a;border-color:transparent}
+.banner{background:var(--soft);border-radius:16px;padding:12px 16px;margin-top:12px}
+.task{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
+.task label,.check{display:flex;gap:10px;align-items:center;min-height:44px}
+.task label{flex:1;min-width:0;overflow-wrap:anywhere}
+.task input:checked+span{text-decoration:line-through;color:var(--muted)}
+.media{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-block:8px}
+.media figure{position:relative;border-radius:14px;overflow:hidden;background:var(--soft);min-height:110px}
+.media img,.media video{width:100%;height:150px;object-fit:cover;display:block}
+.media .x{position:absolute;top:4px;inset-inline-end:4px;background:var(--card);border-radius:50%}
+.clip{display:inline-flex;gap:6px;align-items:center}
+.clip svg{width:18px;height:18px}
+.stats{display:grid;gap:10px;grid-template-columns:repeat(2,1fr);margin-top:12px}
+.stats .card{margin:0}
+.table{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.88rem;white-space:nowrap}
+th,td{padding:8px;border-bottom:1px solid var(--line);text-align:center}
+.chart{width:100%;height:auto;direction:ltr;display:block}
+.fields{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-block:10px}
+.fields label,label.field{display:flex;flex-direction:column;font-size:.84rem;color:var(--muted)}
+.fields input,.fields select,label.field input{width:100%}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips label{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:99px;padding:4px 12px;min-height:42px;font-size:.86rem}
+details{border:1px solid var(--line);border-radius:16px;padding:2px 12px;margin-top:10px}
+details[open]{padding-bottom:12px}
+summary{cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:space-between;font-weight:600}
+summary::after{content:'+';color:var(--strong);font-size:1.3rem}
+details[open]>summary::after{content:'−'}
+.sub{margin-top:10px;font-size:.88rem;font-weight:600;margin-bottom:6px}
+.tiptext{white-space:pre-line;margin-top:8px}
+.seg{display:flex;gap:4px;background:var(--bg);padding:4px;border-radius:15px;margin-top:10px}
+.seg button{flex:1;border:0;background:transparent;font-size:.84rem;padding-inline:4px}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--on-accent);font-weight:700}
+#modal{position:fixed;inset:0;background:#2b101b80;display:flex;align-items:flex-end;justify-content:center;z-index:20}
+#modal[hidden]{display:none}
+#modal>div{background:var(--card);border-radius:24px 24px 0 0;padding:18px;width:min(560px,100%);max-height:92vh;overflow:auto;animation:fade .25s ease}
+@media(min-width:700px){.goals{grid-template-columns:1fr!important}#modal{align-items:center}#modal>div{border-radius:24px}.goals{grid-template-columns:repeat(2,1fr)}}
+.actions{position:sticky;bottom:-18px;background:var(--card);padding-block:12px}
+#warn{background:#f6d5a8;color:#3a2600;padding:8px 14px;text-align:center}
+.tick::after{content:"";position:absolute;inset:-8px}
+.tick{position:relative;width:30px;height:30px;min-height:30px;padding:0;line-height:1;border-radius:50%;border:2px solid hsl(var(--h,342) 45% 72%);font-size:.95rem;font-weight:700;color:transparent;flex:none}
+.tick{font-size:0!important}
+.tick[aria-pressed=true]::before{content:"";position:absolute;left:50%;top:50%;width:7px;height:17px;border:solid #36202a;border-width:0 2.5px 2.5px 0;border-radius:1px;transform:translate(-50%,-58%) rotate(42deg)}
+.tick[aria-pressed=true]{background:hsl(var(--h,342) 65% 80%);border-color:transparent;color:#36202a}
+.alt{min-height:38px;font-size:.82rem;border-radius:99px}
+.stats{grid-template-columns:1fr;align-items:start}
+.stats details.card{padding:2px 16px}
+.stats details[open]{padding-bottom:14px}
+.confetti{position:fixed;z-index:50;width:8px;height:12px;border-radius:2px;pointer-events:none}
+@media(min-width:700px){.stats{grid-template-columns:repeat(2,1fr)}}
+details.sec{border:0;padding:0;margin-top:18px}
+details.sec[open]{padding:0}
+details.sec>summary{font-size:.95rem;padding-inline:4px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{margin:0;padding:10px 6px;text-align:center;display:flex;flex-direction:column;align-items:center;min-width:0}
+.tile h3{font-size:.86rem}
+.tile .bar{align-self:stretch;height:5px;margin-block:4px 8px}
+.tile .num,.tile>b{width:100%;min-height:36px;height:36px;padding:2px;display:flex;align-items:center;justify-content:center;-moz-appearance:textfield}
+.tile .num::-webkit-inner-spin-button{-webkit-appearance:none}
+.tile .goal{font-size:.72rem;line-height:1.4;min-height:2.8em;margin-top:4px}
+.ctl{display:flex;justify-content:center;align-items:center;gap:6px;margin-top:auto}
+.ctl>button:not(.tick){min-height:32px;min-width:28px;padding:0 6px;border-radius:10px}
+.ctl .tick::after{inset:-6px 0}
+@media(max-width:350px){.tiles{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div id="warn" role="alert" hidden></div>
+<header class="wrap row between nowrap"><div class="grow"><h1 id="hello">خطتي</h1><div class="muted" id="subhead"></div></div><button class="pill" id="themeBtn" data-act="theme" aria-label="تبديل الوضع"></button></header>
+<nav id="tabs"></nav>
+<main class="wrap" id="view"></main>
+<input type="file" id="mediaInput" accept="image/*,video/*" multiple hidden>
+<div id="modal" hidden><div role="dialog" aria-modal="true" id="box"></div></div>
+
+<script>
+/* ================= الإعدادات الافتراضية: عدّلها من هنا ================= */
+const CONFIG = {
+  storageKey: 'myPlan.v1',
+  startDate: '2026-12-26',          // لا يُحتسب ما قبله
+  weekStart: 6,                     // 6 = السبت
+  plan: {
+    calories: 1400,
+    steps: 5000,
+    skinAM: false, skinPM: false,
+    foodMode: 'calories',           // 'calories' أو 'meals' أو 'mealsCal'
+    meals: 3,
+    mealCals: [400,500,500],        // سعرات كل وجبة
+    waterMode: 'ml',                // 'ml' أو 'bottles'
+    water: 2000, bottles: 4, bottleSize: 500,
+    walkDays: [0,1,2,3,5],          // 0 = الأحد
+    pilatesDays: [1,3],
+    resDays: [], cardioDays: [],
+    habits: [{id:'fast',name:'الصيام المتقطع'},{id:'sugar',name:'بدون سكر مضاف'},{id:'veg',name:'الخضروات والألياف'}]
+  },
+  calorieRange: { min: 0.80, max: 1.05 },
+  saturation: { min: 14, base: 58, max: 76, overAt: 1.5 },
+  goalEffect: { min: 0.75, max: 1.15 },
+  hues: { calories: 14, water: 204, steps: 34, meals: 165, pilates: 342, res: 208, cardio: 258, fast: 44, sugar: 346, veg: 100, custom: 285, skin: 18 },
+  step: { calories: 100, water: 250, steps: 500, meals: 1 },
+  maxFileMB: 60,
+  measures: { weight:['الوزن','كجم'], waist:['الخصر','سم'], belly:['البطن','سم'], hip:['الورك','سم'], chest:['الصدر','سم'], thigh:['الفخذ','سم'] },
+  tips: [
+    ['التمارين','• ابدأ بإحماء من 5 إلى 10 دقائق.\n• قدّم جودة الحركة على عدد التكرارات.\n• تنفّس بانتظام ولا تحبس نفسك.\n• زد الصعوبة تدريجياً.\n• توقّف عند الألم الحاد أو الدوخة.'],
+    ['البيلاتس','• شدّ عضلات البطن برفق مع كل زفير.\n• حافظ على رقبة مرتاحة وكتفين بعيدين عن الأذنين.\n• تحرّك ببطء وتحكّم.'],
+    ['المشي','• ارتدِ حذاءً مريحاً.\n• وزّع الخطوات على فترات قصيرة خلال اليوم.\n• امشِ بوتيرة تستطيع معها الكلام.'],
+    ['التغذية','• اجعل في كل وجبة مصدر بروتين وخضاراً أو أليافاً.\n• حضّر وجباتك مسبقاً في الأيام المزدحمة.\n• كُل ببطء وانتبه للشبع.'],
+    ['شرب المياه','• ضع علبة الماء أمامك.\n• وزّع الشرب على ساعات اليوم.\n• زد الكمية في الحر ومع التمرين.'],
+    ['النوم والراحة','• استهدف من 7 إلى 9 ساعات نوم.\n• يوم الراحة جزء من الخطة.\n• إن شعرت بتعب شديد أو دوخة أثناء الصيام فأفطر واستشر طبيباً.']
+  ]
+};
+
+/* ================= أدوات ================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const toDate = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d, 12); };
+const addDays = (s,n) => { const d = toDate(s); d.setDate(d.getDate()+n); return iso(d); };
+const today = () => iso(new Date());
+const START = CONFIG.startDate;
+const fromStart = d => d < START ? START : d;
+const fmt = (s,o) => new Intl.DateTimeFormat('ar-u-ca-gregory-nu-latn', o).format(toDate(s));
+const nf = n => Number(n.toFixed(2)).toLocaleString('en-US');
+const pct = v => v == null ? '—' : Math.round(v*100) + '%';
+const isDate = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && iso(toDate(s)) === s;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const safeId = s => typeof s === 'string' && /^[\w-]{1,40}$/.test(s);
+const DOW = ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const SKIN = { skinAM:'روتين البشرة الصباحي', skinPM:'روتين البشرة المسائي' };
+const EX = { walk:'المشي', pilates:'البيلاتس', res:'المقاومة', cardio:'الكارديو' };
+const clip = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M20 11.5 12 19.5a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"/></svg>';
+
+/* ================= البيانات ================= */
+const fresh = () => ({
+  app:'myPlan', version:2, tasksClosed:false, mealsOpen:false, name:'', targetWeight:null,
+  theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
+  weekStart: CONFIG.weekStart,
+  base: structuredClone(CONFIG.plan),   // لا يتغير بعد الإنشاء
+  revisions: [],                        // {from, patch}
+  overrides: {}, rest: {}, periods: [], days: {}, months: {}, body: [],
+  tips: CONFIG.tips.map(([title,text], i) => ({id:'tip'+i, title, text, media:[]}))
+});
+
+const cleanMedia = a => (Array.isArray(a)?a:[]).filter(m => m && safeId(m.id) && /^(image|video)\//.test(m.type)).map(m => ({id:m.id, type:String(m.type), name:String(m.name||'')}));
+const cleanHabits = a => a.filter(h => h && safeId(h.id) && typeof h.name === 'string').map(h => ({id:h.id, name:h.name.slice(0,60)}));
+function cleanPatch(p, dayOnly){
+  const o = {}; if (!p || typeof p !== 'object') return o;
+  for (const k of ['calories','steps','water','bottles','bottleSize','meals']) if (Number.isFinite(p[k]) && (p[k] > 0 || (k==='meals' && p[k]===0))) o[k] = p[k];
+  if (['calories','meals','mealsCal'].includes(p.foodMode)) o.foodMode = p.foodMode;
+  if (Array.isArray(p.mealCals)) o.mealCals = p.mealCals.filter(n => Number.isFinite(n) && n >= 0).slice(0,10);
+  if (['ml','bottles'].includes(p.waterMode)) o.waterMode = p.waterMode;
+  for (const k in SKIN) if (typeof p[k] === 'boolean') o[k] = p[k];
+  if (Array.isArray(p.habits)) o.habits = cleanHabits(p.habits);
+  for (const k in EX){
+    if (dayOnly){ if (typeof p[k] === 'boolean') o[k] = p[k]; }
+    else if (Array.isArray(p[k+'Days'])) o[k+'Days'] = p[k+'Days'].filter(n => Number.isInteger(n) && n>=0 && n<7);
+  }
+  return o;
+}
+function normalize(raw){
+  if (raw && raw.app === 'myPlan' && raw.version === 1) raw = upgrade(raw);
+  if (!raw || raw.app !== 'myPlan' || raw.version !== 2 || typeof raw.days !== 'object') throw new Error('bad');
+  const s = fresh();
+  if (['light','dark'].includes(raw.theme)) s.theme = raw.theme;
+  s.tasksClosed = !!raw.tasksClosed; s.mealsOpen = !!raw.mealsOpen;
+  if ([0,1,6].includes(raw.weekStart)) s.weekStart = raw.weekStart;
+  if (typeof raw.name === 'string') s.name = raw.name.slice(0,40);
+  if (raw.targetWeight > 0) s.targetWeight = +raw.targetWeight;
+  Object.assign(s.base, cleanPatch(raw.base));
+  s.revisions = (raw.revisions||[]).filter(r => isDate(r.from)).map(r => ({from:r.from, patch:cleanPatch(r.patch)})).sort((a,b) => a.from.localeCompare(b.from));
+  for (const [d,p] of Object.entries(raw.overrides||{})) if (isDate(d)) s.overrides[d] = cleanPatch(p, true);
+  for (const d of Object.keys(raw.rest||{})) if (isDate(d) && raw.rest[d]) s.rest[d] = true;
+  s.periods = (raw.periods||[]).filter(p => p && isDate(p.from) && isDate(p.to)).map(p => ({from:p.from, to:p.to, exempt:!!p.exempt}));
+  for (const [d,r] of Object.entries(raw.days||{})){
+    if (!isDate(d) || !r) continue;
+    const o = {done:{}};
+    for (const k of ['cal','water','steps','meals']) if (Number.isFinite(r[k]) && r[k] >= 0) o[k] = r[k];
+    for (const [k,v] of Object.entries(r.done||{})) if (safeId(k) && v) o.done[k] = true;
+    if (['home','alt'].includes(r.veg)) o.veg = r.veg;
+    if (Array.isArray(r.mealCal)) o.mealCal = r.mealCal.slice(0,10).map(n => n > 0 ? +n : 0);
+    o.before = {}; for (const [k,v] of Object.entries(r.before||{})) if (safeId(k) && Number.isFinite(v)) o.before[k] = v;
+    for (const k of ['vegNote','note']) if (typeof r[k] === 'string') o[k] = r[k];
+    if (Array.isArray(r.tasks)) o.tasks = r.tasks.filter(t => t && typeof t.text === 'string').map(t => ({id:uid(), text:t.text, done:!!t.done}));
+    o.media = cleanMedia(r.media);
+    s.days[d] = o;
+  }
+  for (const [m,v] of Object.entries(raw.months||{})) if (/^\d{4}-\d{2}$/.test(m) && typeof v === 'string') s.months[m] = v;
+  s.body = (raw.body||[]).filter(b => b && isDate(b.date)).map(b => {
+    const o = {date:b.date};
+    for (const k in CONFIG.measures) if (Number.isFinite(b[k]) && b[k] > 0) o[k] = b[k];
+    return o;
+  }).sort((a,b) => a.date.localeCompare(b.date));
+  if (Array.isArray(raw.tips)) s.tips = raw.tips.filter(t => t && safeId(t.id)).map(t => ({id:t.id, title:String(t.title||''), text:String(t.text||''), media:cleanMedia(t.media)}));
+  return s;
+}
+
+// ترقية بيانات النسخة السابقة دون تغيير أهداف الأيام التي مضت
+function upgrade(v1){
+  const n = fresh(), t = fromStart(today()), old = v1.base || {};
+  const conv = p => { const o = {...p}; delete o.fasting; delete o.eatStart; delete o.eatEnd; return o; };
+  Object.assign(n.base, conv(old), {pilatesDays:[], resDays: old.resDays || [1,3]});
+  if (old.fasting === false) n.base.habits = n.base.habits.filter(h => h.id !== 'fast');
+  const revs = (v1.revisions||[]).map(r => ({from:r.from, patch:conv(r.patch||{})}));
+  const current = {...n.base}; for (const r of revs) if (r.from <= t) Object.assign(current, r.patch);
+  const change = {steps: CONFIG.plan.steps, pilatesDays: current.resDays.length ? current.resDays : [1,3], resDays: []};
+  for (const r of revs) if (r.from >= t) for (const k in change) delete r.patch[k];
+  if (t === START) Object.assign(n.base, current, change);
+  else revs.push({from:t, patch:change});
+  n.revisions = revs.filter(r => t !== START || r.from > t);
+  for (const [d,p] of Object.entries(v1.overrides||{})){
+    const o = conv(p); o.walk = p.isWalk; o[d >= t ? 'pilates' : 'res'] = p.isRes; n.overrides[d] = o;
+  }
+  for (const [d,r] of Object.entries(v1.days||{})) n.days[d] = {...r, done:{fast:!!r.fast, sugar:!!r.sugar, res:!!r.res}};
+  for (const k of ['theme','weekStart','months','body']) if (v1[k] !== undefined) n[k] = v1[k];
+  return n;
+}
+
+let S;
+(function load(){
+  let text = null;
+  try { text = localStorage.getItem(CONFIG.storageKey); } catch(e){}
+  if (!text){ S = fresh(); return; }
+  try {
+    const raw = JSON.parse(text);
+    if (raw.version === 1) localStorage.setItem(CONFIG.storageKey + '.v1backup', text);
+    S = normalize(raw);
+  } catch(e){
+    try { localStorage.setItem(CONFIG.storageKey + '.broken', text); } catch(_){}
+    S = fresh();
+  }
+})();
+function warn(msg){ const w = $('#warn'); w.textContent = msg; w.hidden = false; }
+function save(){
+  try { localStorage.setItem(CONFIG.storageKey, JSON.stringify(S)); }
+  catch(e){ warn('تعذّر الحفظ في هذا المتصفح. صدّر نسخة احتياطية قبل الإغلاق.'); }
+}
+
+/* ---------- تخزين الصور والفيديو (IndexedDB) ---------- */
+let dbp;
+const db = () => dbp || (dbp = new Promise((ok,no) => {
+  const q = indexedDB.open('myPlanMedia', 1);
+  q.onupgradeneeded = () => q.result.createObjectStore('m');
+  q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error);
+}));
+async function idb(mode, fn){
+  const d = await db();
+  return new Promise((ok,no) => {
+    const tx = d.transaction('m', mode), q = fn(tx.objectStore('m'));
+    tx.oncomplete = () => ok(q.result); tx.onerror = tx.onabort = () => no(tx.error);
+  });
+}
+const urls = {};
+async function hydrate(){
+  for (const el of document.querySelectorAll('[data-media]')){
+    const id = el.dataset.media;
+    try {
+      if (!urls[id]){ const blob = await idb('readonly', s => s.get(id)); if (!blob) { el.alt = 'الملف غير متوفر'; continue; } urls[id] = URL.createObjectURL(blob); }
+      el.src = urls[id];
+    } catch(e){ el.alt = 'تعذّر فتح الملف'; }
+  }
+}
+const gallery = (list, owner) => list?.length ? `<div class="media">${list.map(m => `<figure>${m.type.startsWith('video')
+  ? `<video data-media="${m.id}" controls playsinline preload="metadata"></video>` : `<img data-media="${m.id}" alt="${esc(m.name)}">`}
+  <button class="x" data-act="delMedia" data-owner="${owner}" data-id="${m.id}" aria-label="حذف المرفق">×</button></figure>`).join('')}</div>` : '';
+const clipBtn = owner => `<button type="button" class="pill clip" data-act="attach" data-owner="${owner}">${clip} إرفاق صورة أو فيديو</button>`;
+let attachTo = null;
+const mediaList = owner => owner.startsWith('day:') ? (edit(owner.slice(4)).media ||= []) : S.tips.find(t => t.id === owner).media;
+
+/* ================= منطق الخطة ================= */
+const dayPlan = (p, date) => { const w = toDate(date).getDay(); for (const k in EX) p[k] = (p[k+'Days']||[]).includes(w); return p; };
+function forwardPlan(date){
+  const p = {...S.base};
+  for (const r of S.revisions) if (r.from <= date) Object.assign(p, r.patch);
+  return dayPlan(p, date);
+}
+const planFor = date => ({...forwardPlan(date), ...S.overrides[date]});
+const waterGoal = p => p.waterMode === 'bottles' ? p.bottles * p.bottleSize : p.water;
+const rec = date => S.days[date] || {done:{}};
+const edit = date => S.days[date] || (S.days[date] = {done:{}});
+const hasLog = date => { const r = rec(date); return r.cal !== undefined || r.water > 0 || r.steps !== undefined || r.meals > 0 || sum(r.mealCal) > 0 || !!r.veg || Object.values(r.done).some(Boolean); };
+const periodOf = date => S.periods.filter(p => p.from <= date && date <= p.to);
+const exempt = date => periodOf(date).some(p => p.exempt);
+const sum = a => (a||[]).reduce((x,y) => x+(y||0), 0);
+const mealPlan = p => [...Array(p.meals)].map((_,i) => p.mealCals[i] ?? Math.round(p.calories/p.meals));
+const calGoal = p => p.foodMode === 'mealsCal' ? sum(mealPlan(p)) : p.calories;
+const dayCal = (r,p) => p.foodMode === 'mealsCal' ? sum(r.mealCal?.slice(0,p.meals)) : p.foodMode === 'calories' ? r.cal||0 : 0;
+const calOk = (r,p) => { const v = dayCal(r,p), g = calGoal(p); return v > 0 && v >= g*CONFIG.calorieRange.min && v <= g*CONFIG.calorieRange.max; };
+const foodScore = (r,p) => p.foodMode === 'meals' ? Math.min((r.meals||0)/p.meals, 1) : calOk(r,p) ? 1 : 0;
+const habitDone = (r,id) => id === 'veg' ? !!r.veg : !!r.done[id];
+
+// نسبة التزام اليوم (0..1). يوم الراحة لا يُحتسب
+function score(date){
+  if (S.rest[date]) return null;
+  const r = rec(date), p = planFor(date);
+  const parts = [foodScore(r,p), Math.min((r.water||0)/waterGoal(p), 1), ...p.habits.map(h => habitDone(r,h.id)?1:0)];
+  for (const k in SKIN) if (p[k]) parts.push(r.done[k]?1:0);
+  if (!exempt(date)){
+    if (p.walk) parts.push(Math.min((r.steps||0)/p.steps, 1));
+    if (p.pilates) parts.push(((r.done.pil_warm?1:0) + (r.done.pil_main?1:0))/2);
+    if (p.res) parts.push(r.done.res?1:0);
+    if (p.cardio) parts.push(r.done.cardio?1:0);
+  }
+  return parts.reduce((a,b) => a+b, 0) / parts.length;
+}
+function sat(ratio, goalRatio = 1){
+  const c = CONFIG.saturation;
+  const v = ratio <= 1 ? c.min + (c.base-c.min)*ratio : c.base + (c.max-c.base)*Math.min((ratio-1)/(c.overAt-1), 1);
+  return clamp(v * clamp(goalRatio, CONFIG.goalEffect.min, CONFIG.goalEffect.max), c.min, c.max).toFixed(0) + '%';
+}
+function summary(dates){
+  const t = today();
+  const active = dates.filter(d => d >= START && !S.rest[d]);
+  const due = active.filter(d => d < t || (d === t && hasLog(d)));
+  const avg = a => a.length ? a.reduce((x,y) => x+y, 0)/a.length : null;
+  const rate = (list, f) => list.length ? list.filter(f).length/list.length : null;
+  const ex = (k, doneFn) => { const list = active.filter(d => planFor(d)[k] && !exempt(d)); return {plan:list.length, done:list.filter(d => doneFn(rec(d), planFor(d))).length}; };
+  const habits = new Map();
+  for (const d of due) for (const h of planFor(d).habits){
+    const x = habits.get(h.id) || {name:h.name, n:0, ok:0}; x.n++; if (habitDone(rec(d),h.id)) x.ok++; habits.set(h.id, x);
+  }
+  const steps = active.map(d => rec(d).steps).filter(v => v > 0);
+  return {
+    due: due.length,
+    overall: avg(due.map(score)),
+    avgCal: avg(due.map(d => dayCal(rec(d), planFor(d))).filter(v => v > 0)),
+    calRate: rate(due.filter(d => planFor(d).foodMode !== 'meals'), d => calOk(rec(d), planFor(d))),
+    mealRate: rate(due.filter(d => planFor(d).foodMode === 'meals'), d => (rec(d).meals||0) >= planFor(d).meals),
+    water: rate(due, d => (rec(d).water||0) >= waterGoal(planFor(d))),
+    walk: ex('walk', (r,p) => r.steps >= p.steps),
+    pilates: ex('pilates', r => r.done.pil_warm && r.done.pil_main),
+    res: ex('res', r => r.done.res),
+    cardio: ex('cardio', r => r.done.cardio),
+    stepSum: steps.reduce((a,b) => a+b, 0), stepAvg: avg(steps),
+    habits: [...habits.entries()],
+    skin: Object.keys(SKIN).map(k => { const l = due.filter(d => planFor(d)[k]); return {k, n:l.length, ok:l.filter(d => rec(d).done[k]).length}; }).filter(x => x.n),
+    tasks: dates.filter(d => d >= START).reduce((n,d) => n + (rec(d).tasks||[]).filter(x => x.done).length, 0)
+  };
+}
+
+/* ================= الواجهة ================= */
+let tab = 'day', sel = fromStart(today()), calMonth = sel.slice(0,7), chartKey = 'weight', tipEdit = null;
+const TABS = {day:'اليوم', cal:'التقويم', week:'الأسبوع', month:'التقدم', tips:'النصائح', set:'الإعدادات'};
+const weekOf = d => { const back = (toDate(d).getDay() - S.weekStart + 7) % 7; const a = addDays(d,-back); return [...Array(7)].map((_,i) => addDays(a,i)); };
+const monthDates = m => { const [y,mo] = m.split('-').map(Number); return [...Array(new Date(y,mo,0).getDate())].map((_,i) => `${m}-${String(i+1).padStart(2,'0')}`); };
+const mark = k => `<i class="m ${k}"></i>`;
+
+function dayBtn(d, label = true){
+  if (d < START) return `<button class="day" disabled>${label?`<small>${DOW[toDate(d).getDay()].replace('ال','')}</small>`:''}<b>${toDate(d).getDate()}</b><span class="marks"></span></button>`;
+  const p = planFor(d), s = hasLog(d) ? score(d) : null;
+  const marks = S.rest[d] ? '' : Object.keys(EX).filter(k => p[k]).map(mark).join('');
+  return `<button class="day ${d===sel?'sel':''} ${d===today()?'today':''} ${S.rest[d]?'rest':''} ${periodOf(d).length?'period':''}" data-act="go" data-date="${d}"
+    style="--s:${s==null?'0%':sat(s)}" aria-label="${fmt(d,{day:'numeric',month:'long'})}${S.rest[d]?' يوم راحة':s==null?'':' '+pct(s)}">
+    ${label?`<small>${DOW[toDate(d).getDay()].replace('ال','')}</small>`:''}<b>${toDate(d).getDate()}</b><span class="marks">${marks}</span></button>`;
+}
+
+/* ---------- اليوم ---------- */
+function numDef(id){
+  const p = planFor(sel), r = rec(sel);
+  if (id === 'water'){
+    const bot = p.waterMode === 'bottles', size = bot ? p.bottleSize : 1;
+    return {title:'شرب المياه', key:'water', size, val:(r.water||0)/size, goal:waterGoal(p)/size, step: bot?1:CONFIG.step.water,
+      unit: bot ? `علب (${p.bottleSize} مل)` : 'مل', ref: waterGoal(CONFIG.plan)/size};
+  }
+  const t = {calories:['السعرات','cal','سعرة'], steps:['الخطوات','steps','خطوة'], meals:['الوجبات','meals','وجبات']}[id];
+  return {title:t[0], key:t[1], size:1, val:r[t[1]]||0, goal:p[id], step:CONFIG.step[id], unit:t[2], ref:CONFIG.plan[id]||p[id]};
+}
+function numInfo(id){
+  const n = numDef(id), ratio = n.val/n.goal, left = n.goal - n.val;
+  const text = !n.val ? 'لم يُسجَّل بعد' : left > 0 ? `المتبقي ${nf(left)}` : left === 0 ? 'تم الهدف ✓' : id==='calories' ? `أعلى من الهدف بـ ${nf(-left)}` : `تجاوز الهدف بـ ${nf(-left)}`;
+  return {n, ratio, text, s: sat(ratio, n.goal/n.ref)};
+}
+const tick = (id, ratio, title) => `<button class="tick" data-act="fill" data-id="${id}" aria-pressed="${ratio>=1}" aria-label="إنجاز هدف ${title}">✓</button>`;
+function numCard(id){
+  const {n, ratio, text, s} = numInfo(id);
+  return `<section class="card item tile" id="card-${id}" style="--h:${CONFIG.hues[id]};--s:${s}">
+    <h3>${id==='water'?'المياه':n.title}</h3><span class="pct">${pct(ratio)}</span>
+    <div class="bar" style="--w:${Math.min(ratio,1)*100}%"><i></i></div>
+    <input class="num" type="number" inputmode="decimal" min="0" step="any" data-num="${id}" aria-label="${n.title}" value="${rec(sel)[n.key] === undefined ? '' : +n.val.toFixed(2)}" placeholder="0">
+    <div class="muted goal">من ${nf(n.goal)} ${n.unit}</div><span class="state" hidden>${text}</span>
+    <div class="ctl"><button dir="ltr" data-act="step" data-id="${id}" data-d="-1" aria-label="إنقاص ${n.step}">−</button>
+      ${tick(id, ratio, n.title)}<button dir="ltr" data-act="step" data-id="${id}" data-d="1" aria-label="زيادة ${n.step}">+</button></div>
+  </section>`;
+}
+const toggle = (key, on, label) => `<button class="tick" data-act="check" data-key="${key}" aria-pressed="${!!on}" aria-label="${label}">✓</button>`;
+const line = (hue, on, title, sub, controls, after = '') => `<div class="habit" style="--h:${hue};--s:${sat(on)}"><span class="dot"></span>
+  <div class="grow"><h3>${title}</h3>${sub?`<p class="muted">${sub}</p>`:''}</div>${controls}${after}</div>`;
+function exerciseRows(p, r){
+  const h = CONFIG.hues; let out = '';
+  if (p.pilates) out += line(h.pilates, r.done.pil_warm?1:0, `${mark('pilates')} الإحماء`, 'البيلاتس', toggle('pil_warm', r.done.pil_warm, 'الإحماء'))
+                     + line(h.pilates, r.done.pil_main?1:0, `${mark('pilates')} تمرين البيلاتس`, '', toggle('pil_main', r.done.pil_main, 'تمرين البيلاتس'));
+  for (const k of ['res','cardio']) if (p[k]) out += line(h[k], r.done[k]?1:0, `${mark(k)} ${EX[k]}`, '', toggle(k, r.done[k], EX[k]));
+  return out;
+}
+function habitRow(hb, r){
+  const on = habitDone(r, hb.id), hue = CONFIG.hues[hb.id] ?? CONFIG.hues.custom;
+  const x = `<button class="x" data-act="rmHabit" data-id="${hb.id}" aria-label="حذف ${esc(hb.name)}">×</button>`;
+  if (hb.id !== 'veg') return line(hue, on?1:0, esc(hb.name), '', toggle(hb.id, on, esc(hb.name)) + x);
+  const ctr = `<div class="row nowrap"><button class="alt" data-act="veg" data-v="alt" aria-pressed="${r.veg==='alt'}">${r.veg==='alt'?'✓ ':''}بديل</button>
+    <button class="tick" data-act="veg" data-v="home" aria-pressed="${!!r.veg}" aria-label="${esc(hb.name)}">✓</button>${x}</div>`;
+  return line(hue, on?1:0, esc(hb.name), '', ctr, r.veg==='alt' ? `<input class="grow" data-text="vegNote" placeholder="ما البديل المشبع؟" value="${esc(r.vegNote)}">` : '');
+}
+function mealsTile(p, r){
+  const goal = calGoal(p), total = dayCal(r,p), ratio = total/goal, done = (r.mealCal||[]).slice(0,p.meals).filter(v => v>0).length;
+  return `<section class="card item tile" style="--h:${CONFIG.hues.calories};--s:${sat(ratio)}">
+    <h3>الوجبات</h3><span class="pct">${pct(ratio)}</span><div class="bar" style="--w:${Math.min(ratio,1)*100}%"><i></i></div>
+    <b>${done} من ${p.meals}</b><div class="muted goal">${nf(total)} / ${nf(goal)} سعرة</div>
+    <div class="ctl"><button class="alt" data-act="meals" aria-expanded="${S.mealsOpen}">${S.mealsOpen?'إخفاء':'تسجيل'}</button></div></section>`;
+}
+function mealsList(p, r){
+  return `<section class="card list" id="mealsList">${mealPlan(p).map((g,i) => { const v = r.mealCal?.[i]||0; return `<div class="habit" style="--h:${CONFIG.hues.calories}"><div class="grow">وجبة ${i+1}<div class="muted">${g} سعرة</div></div>
+    <input class="num" style="width:96px" type="number" inputmode="numeric" min="0" data-meal="${i}" value="${v||''}" placeholder="0" aria-label="سعرات الوجبة ${i+1}">
+    <button class="tick" data-act="fillMeal" data-i="${i}" aria-pressed="${v>0}" aria-label="تمت الوجبة ${i+1}">✓</button></div>`; }).join('')}</section>`;
+}
+function vDay(){
+  const p = planFor(sel), r = rec(sel), s = score(sel), tasks = r.tasks || [], rest = S.rest[sel];
+  const ex = rest ? '' : exerciseRows(p, r);
+  return `<section class="card">
+    <div class="row between nowrap datebar"><button class="icon" data-act="shift" data-n="-1" aria-label="اليوم السابق" ${sel<=START?'disabled':''}>‹</button>
+      <input type="date" id="pick" value="${sel}" min="${START}" aria-label="اختر يوماً">
+      <button class="icon" data-act="shift" data-n="1" aria-label="اليوم التالي">›</button></div>
+    <div class="week">${weekOf(sel).map(d => dayBtn(d)).join('')}</div></section>
+  <section class="card item" id="score" style="--h:342;--s:${sat(s||0)}">
+    <div class="row between"><div><h2>${fmt(sel,{weekday:'long',day:'numeric',month:'long'})}</h2>
+      <span class="muted">${rest?'يوم راحة، لا يُحتسب':periodOf(sel).length?'أيام الدورة':'التزام اليوم'}</span></div><span class="big">${pct(s)}</span></div>
+    <div class="bar" style="--w:${(s||0)*100}%"><i></i></div>
+    <div class="row"><button class="pill primary" data-act="goals">تعديل الجدول</button>
+      <button class="pill" data-act="rest">${rest?'إلغاء يوم الراحة':'يوم راحة'}</button>
+      ${sel!==fromStart(today())?'<button class="pill" data-act="today">العودة لليوم</button>':''}</div></section>
+  ${rest ? '<div class="banner">خذ راحتك اليوم. لن يدخل هذا اليوم في نسب الالتزام.</div>' : `
+  ${ex ? `<h2 class="section">التمارين</h2><section class="card list">${ex}</section>` : ''}
+  ${exempt(sel) ? '<div class="banner">التمارين غير محتسبة خلال هذه الأيام.</div>' : ''}
+  <details class="sec" id="tasksec" ${S.tasksClosed?'':'open'}><summary>المهام</summary>
+    <div class="tiles">${numCard('water')}${p.foodMode==='mealsCal' ? mealsTile(p,r) : numCard(p.foodMode==='meals'?'meals':'calories')}${numCard('steps')}</div>
+    ${p.foodMode==='mealsCal' && S.mealsOpen ? mealsList(p,r) : ''}</details>
+  ${Object.keys(SKIN).some(k => p[k]) ? `<h2 class="section">العناية بالبشرة</h2><section class="card list">${Object.entries(SKIN).filter(([k]) => p[k]).map(([k,n]) => line(CONFIG.hues.skin, r.done[k]?1:0, n, '', toggle(k, r.done[k], n))).join('')}</section>` : ''}
+  ${p.habits.length ? `<h2 class="section">العادات</h2><section class="card list">${p.habits.map(h => habitRow(h,r)).join('')}</section>` : ''}`}
+  <h2 class="section">مهام إضافية</h2>
+  <section class="card">
+    ${tasks.map(t => `<div class="task"><label><input type="checkbox" data-task="${t.id}" ${t.done?'checked':''}><span>${esc(t.text)}</span></label><button class="x" data-act="delTask" data-id="${t.id}" aria-label="حذف المهمة">×</button></div>`).join('')}
+    <form id="taskForm" class="row nowrap" style="margin-top:10px"><input class="grow" id="taskText" placeholder="أضف مهمة" aria-label="مهمة جديدة" required><button class="primary">إضافة</button></form></section>
+  <h2 class="section">ملاحظات اليوم</h2>
+  <section class="card"><textarea data-text="note" aria-label="ملاحظة اليوم" placeholder="اكتب ملاحظتك">${esc(r.note)}</textarea>
+    ${gallery(r.media, 'day:'+sel)}<div style="margin-top:8px">${clipBtn('day:'+sel)}</div></section>`;
+}
+
+/* ---------- التقويم ---------- */
+const monthNav = () => `<div class="row between nowrap"><button class="icon" data-act="month" data-n="-1" aria-label="الشهر السابق" ${calMonth<=START.slice(0,7)?'disabled':''}>‹</button>
+  <h2>${fmt(calMonth+'-01',{month:'long',year:'numeric'})}</h2><button class="icon" data-act="month" data-n="1" aria-label="الشهر التالي">›</button></div>`;
+function vCal(){
+  const days = monthDates(calMonth), lead = (toDate(days[0]).getDay() - S.weekStart + 7) % 7;
+  return `<section class="card">${monthNav()}
+    <div class="week muted" style="text-align:center">${[...Array(7)].map((_,i) => `<span>${DOW[(S.weekStart+i)%7].replace('ال','')}</span>`).join('')}</div>
+    <div class="week">${'<span></span>'.repeat(lead)}${days.map(d => dayBtn(d,false)).join('')}</div>
+    <p class="row muted" style="margin-block:14px">${Object.entries(EX).map(([k,n]) => `<span>${mark(k)} ${n}</span>`).join('')}<span>${mark('pm')} الدورة (خط سفلي)</span><span>إطار متقطع: راحة</span></p>
+    <button class="pill" data-act="today">اليوم الحالي</button></section>`;
+}
+
+/* ---------- الأسبوع ---------- */
+const openStats = new Set();
+const stat = (t, v, sub, ratio, hue) => `<details class="card item" data-stat="${t}" ${openStats.has(t)?'open':''} style="--h:${hue};--s:${sat(ratio||0)}"><summary>${t}</summary><div class="big">${v}</div><div class="muted">${sub}</div></details>`;
+function vWeek(){
+  const w = weekOf(sel), m = summary(w), h = CONFIG.hues;
+  const ex = k => m[k].plan ? stat(EX[k], `${m[k].done} من ${m[k].plan}`, k==='walk' ? `المجموع ${nf(m.stepSum)} · المتوسط ${m.stepAvg?nf(Math.round(m.stepAvg)):'—'}` : 'جلسات', m[k].done/m[k].plan, h[k==='walk'?'steps':k]) : '';
+  return `<section class="card"><div class="row between nowrap">
+      <button class="icon" data-act="shift" data-n="-7" aria-label="الأسبوع السابق" ${w[0]<=START?'disabled':''}>‹</button>
+      <div style="text-align:center"><h2>ملخص الأسبوع</h2><span class="muted">${fmt(fromStart(w[0]),{day:'numeric',month:'short'})} – ${fmt(w[6],{day:'numeric',month:'short'})}</span></div>
+      <button class="icon" data-act="shift" data-n="7" aria-label="الأسبوع التالي">›</button></div></section>
+  <div class="stats">
+    ${stat('الالتزام العام', pct(m.overall), `${m.due} يوم محتسب`, m.overall, 342)}
+    ${m.calRate!=null || m.mealRate==null ? stat('السعرات', m.avgCal?nf(Math.round(m.avgCal)):'—', `متوسط اليوم · التزام ${pct(m.calRate)}`, m.calRate, h.calories) : ''}
+    ${m.mealRate!=null ? stat('الوجبات', pct(m.mealRate), 'أيام اكتملت وجباتها', m.mealRate, h.meals) : ''}
+    ${stat('شرب المياه', pct(m.water), 'أيام بلغت الهدف', m.water, h.water)}
+    ${Object.keys(EX).map(ex).join('')}
+    ${m.habits.map(([id,x]) => stat(esc(x.name), pct(x.ok/x.n), 'نسبة الالتزام', x.ok/x.n, h[id] ?? h.custom)).join('')}
+    ${m.skin.map(x => stat(SKIN[x.k], pct(x.ok/x.n), 'نسبة الالتزام', x.ok/x.n, CONFIG.hues.skin)).join('')}
+    ${stat('مهام إضافية', m.tasks, 'منجزة', m.tasks?1:0, h.meals)}
+  </div>`;
+}
+
+/* ---------- التقدم ---------- */
+function highlights(dates){
+  const m = summary(dates), out = [];
+  let run = 0, best = 0;
+  for (const d of dates){ if (S.rest[d]) continue; run = d >= START && hasLog(d) && score(d) >= .8 ? run+1 : 0; best = Math.max(best, run); }
+  if (best) out.push(`أطول سلسلة بالتزام 80% فأكثر: ${best} يوم`);
+  for (const k in EX) if (m[k].done) out.push(`${EX[k]}: ${m[k].done} منجزة`);
+  if (m.tasks) out.push(`مهام إضافية منجزة: ${m.tasks}`);
+  return {m, out};
+}
+const lastWeight = () => [...S.body].reverse().find(b => b.weight)?.weight;
+function compare(){
+  const cur = lastWeight(), goal = S.targetWeight;
+  if (!cur || !goal) return '<p class="muted">أدخل الوزنين لتظهر المقارنة.</p>';
+  const first = S.body.find(b => b.weight).weight, d = +(cur-goal).toFixed(1);
+  const progress = first === goal ? (d===0?1:0) : clamp((first-cur)/(first-goal), 0, 1);
+  return `<div class="row between"><span>${d===0?'وصلت إلى هدفك ✓':`المتبقي ${Math.abs(d)} كجم ${d>0?'للنزول':'للزيادة'}`}</span><span class="pct">${pct(progress)}</span></div>
+    <div class="bar" style="--w:${progress*100}%"><i></i></div><p class="muted">من أول قراءة (${first} كجم) إلى الهدف (${goal} كجم)</p>`;
+}
+function chart(){
+  const [name, unit] = CONFIG.measures[chartKey], pts = S.body.filter(b => b[chartKey] != null);
+  if (!pts.length) return `<p class="muted">لا توجد قراءات لـ${name} بعد.</p>`;
+  const vals = pts.map(b => b[chartKey]), lo = Math.min(...vals), hi = Math.max(...vals);
+  const t0 = +toDate(pts[0].date), span = +toDate(pts.at(-1).date) - t0;
+  const xy = pts.map(b => [span ? 45 + (toDate(b.date)-t0)/span*330 : 210, hi===lo ? 90 : 150-(b[chartKey]-lo)/(hi-lo)*120]);
+  const short = d => `${+d.slice(8)}/${+d.slice(5,7)}`;
+  return `<svg class="chart" viewBox="0 0 400 190" role="img" aria-label="تطور ${name}"><line x1="35" y1="160" x2="390" y2="160" style="stroke:var(--line)"/>
+    <polyline fill="none" style="stroke:var(--accent)" stroke-width="3" points="${xy.join(' ')}"/>
+    ${xy.map((p,i) => `<circle cx="${p[0]}" cy="${p[1]}" r="5" style="fill:var(--strong)"><title>${pts[i].date}: ${vals[i]} ${unit}</title></circle>`).join('')}
+    <g style="fill:var(--muted)" font-size="12"><text x="2" y="34">${hi}</text>${hi!==lo?`<text x="2" y="154">${lo}</text>`:''}<text x="35" y="180">${short(pts[0].date)}</text><text x="390" y="180" text-anchor="end">${short(pts.at(-1).date)}</text></g></svg>`;
+}
+function diff(k, v){
+  const d = +(v - S.body.find(b => b[k] != null)[k]).toFixed(1);
+  return `${v}<br><small class="muted" dir="ltr">${d>0?'+':''}${d}</small>`;
+}
+function vMonth(){
+  const {m, out} = highlights(monthDates(calMonth)), M = Object.entries(CONFIG.measures);
+  return `<section class="card item" style="--h:342;--s:35%"><h2>وزني</h2><div class="fields">
+      <label>الوزن المستهدف (كجم)<input type="number" id="target" step="0.1" min="20" inputmode="decimal" value="${S.targetWeight??''}"></label>
+      <label>الوزن الحالي (كجم)<input type="number" id="current" step="0.1" min="20" inputmode="decimal" value="${lastWeight()??''}"></label></div>${compare()}</section>
+    <section class="card">${monthNav()}<p class="big" style="margin-top:10px">${pct(m.overall)}</p><p class="muted">الالتزام العام (${m.due} يوم)</p>
+      ${out.map(x => `<p>• ${x}</p>`).join('') || '<p class="muted">لا توجد إنجازات مسجلة بعد.</p>'}
+      <p class="sub">ملاحظات الشهر</p><textarea data-month aria-label="ملاحظات الشهر">${esc(S.months[calMonth])}</textarea></section>
+    <section class="card"><h2>المقاسات</h2>
+      <details><summary>إضافة قياس</summary><form id="bodyForm"><div class="fields">
+        <label>التاريخ<input type="date" name="date" value="${today()}" max="${today()}" required></label>
+        ${M.map(([k,[n,u]]) => `<label>${n} (${u})<input type="number" name="${k}" step="0.1" min="1" inputmode="decimal"></label>`).join('')}</div>
+        <button class="primary">حفظ القياس</button></form></details>
+      <div class="row" style="margin-block:14px">${M.map(([k,[n]]) => `<button class="pill toggle" data-act="chart" data-k="${k}" aria-pressed="${k===chartKey}">${n}</button>`).join('')}</div>
+      ${chart()}
+      ${S.body.length?`<div class="table"><table><tr><th>التاريخ</th>${M.map(([,[n]]) => `<th>${n}</th>`).join('')}<th></th></tr>
+        ${[...S.body].reverse().map(b => `<tr><td>${b.date}</td>${M.map(([k]) => `<td>${b[k]!=null?diff(k,b[k]):'—'}</td>`).join('')}<td><button class="x" data-act="delBody" data-date="${b.date}" aria-label="حذف">×</button></td></tr>`).join('')}</table></div>
+        <p class="muted">الرقم الصغير هو الفرق عن أول قراءة.</p>`:''}</section>`;
+}
+
+/* ---------- النصائح ---------- */
+function vTips(){
+  return `<p class="section">تُكتب مرة واحدة وتعدّلها متى شئت.</p>
+    ${S.tips.map(t => t.id === tipEdit
+      ? `<form class="card" id="tipForm"><label class="field">العنوان<input name="title" value="${esc(t.title)}" required></label>
+          <label class="field" style="margin-top:8px">النص<textarea name="text" rows="8">${esc(t.text)}</textarea></label>
+          <div class="row" style="margin-top:10px"><button class="pill primary">حفظ</button><button type="button" class="pill" data-act="delTip" data-id="${t.id}">حذف القسم</button></div></form>`
+      : `<section class="card"><div class="row between nowrap"><h2 class="grow">${esc(t.title)}</h2><button class="pill" data-act="editTip" data-id="${t.id}">تعديل</button></div>
+          <p class="tiptext">${esc(t.text)}</p>${gallery(t.media, t.id)}<div style="margin-top:8px">${clipBtn(t.id)}</div></section>`).join('')}
+    <button class="primary" style="width:100%;margin-top:14px" data-act="addTip">إضافة قسم</button>`;
+}
+
+/* ---------- الإعدادات ---------- */
+const NAMES = {calories:'السعرات',steps:'الخطوات',water:'الماء (مل)',bottles:'عدد العلب',bottleSize:'حجم العلبة',waterMode:'طريقة الماء',meals:'عدد الوجبات',foodMode:'طريقة الأكل',mealCals:'سعرات الوجبات',habits:'العادات',walkDays:'أيام المشي',pilatesDays:'أيام البيلاتس',resDays:'أيام المقاومة',cardioDays:'أيام الكارديو',skinAM:'روتين صباحي',skinPM:'روتين مسائي'};
+const show = (k,v) => k in SKIN ? (v?'مضاف':'محذوف') : k==='habits' ? v.map(h => esc(h.name)).join('، ') || 'لا شيء' : Array.isArray(v) ? v.map(i => DOW[i]).join('، ') || 'لا شيء' : k==='waterMode' ? (v==='ml'?'مل':'علب') : k==='foodMode' ? {calories:'بالسعرات',meals:'بالوجبات',mealsCal:'وجبات بسعراتها'}[v] : k==='mealCals' ? v.join('، ') : v;
+function vSet(){
+  return `<section class="card"><label class="field">اسمك<input id="name" maxlength="40" value="${esc(S.name)}" placeholder="اكتب اسمك"></label></section>
+    <section class="card"><label class="field">بداية الأسبوع<select id="weekStart">${[6,0,1].map(i => `<option value="${i}" ${S.weekStart===i?'selected':''}>${DOW[i]}</option>`).join('')}</select></label></section>
+    <section class="card"><h3>النسخ الاحتياطي</h3><p class="muted">بياناتك محفوظة في هذا المتصفح فقط. النسخة تشمل الصور والفيديو.</p>
+      <div class="row" style="margin-top:8px"><button class="primary" data-act="export">تصدير JSON</button><button data-act="import">استيراد JSON</button><input type="file" id="file" accept=".json,application/json" hidden></div></section>
+    <section class="card"><h3>سجل تعديلات الجدول</h3>${S.revisions.map(r => `<p class="muted"><b>من ${r.from}:</b> ${Object.entries(r.patch).map(([k,v]) => `${NAMES[k]}: ${show(k,v)}`).join(' · ')}</p>`).join('') || '<p class="muted">لا توجد تعديلات بعد.</p>'}</section>`;
+}
+
+const VIEWS = {day:vDay, cal:vCal, week:vWeek, month:vMonth, tips:vTips, set:vSet};
+function render(){
+  document.documentElement.dataset.theme = S.theme;
+  $('#hello').textContent = S.name ? `أهلاً ${S.name}` : 'خطتي';
+  $('#subhead').textContent = fmt(today(),{weekday:'long',day:'numeric',month:'long'});
+  $('#themeBtn').textContent = S.theme === 'dark' ? 'فاتح' : 'داكن';
+  $('#tabs').innerHTML = `<div>${Object.entries(TABS).map(([k,v]) => `<button data-act="tab" data-t="${k}" aria-selected="${k===tab}">${v}</button>`).join('')}</div>`;
+  $('#view').innerHTML = VIEWS[tab]();
+  hydrate();
+}
+function refresh(id){
+  const c = $('#card-'+id), i = numInfo(id), s = score(sel), sc = $('#score');
+  c.style.setProperty('--s', i.s);
+  c.querySelector('.bar').style.setProperty('--w', Math.min(i.ratio,1)*100+'%');
+  c.querySelector('.pct').textContent = pct(i.ratio);
+  c.querySelector('.state').textContent = i.text;
+  c.querySelector('.tick').setAttribute('aria-pressed', i.ratio >= 1);
+  sc.style.setProperty('--s', sat(s||0));
+  sc.querySelector('.bar').style.setProperty('--w', (s||0)*100+'%');
+  sc.querySelector('.big').textContent = pct(s);
+}
+function setNum(id, raw){
+  const n = numDef(id), r = edit(sel);
+  if (raw === '' || !(+raw >= 0)) delete r[n.key]; else r[n.key] = +raw * n.size;
+  save(); refresh(id);
+}
+
+/* ================= الاحتفال ================= */
+function doneKeys(){
+  const r = rec(sel), p = planFor(sel), out = [];
+  for (const [k,v] of Object.entries(r.done)) if (v) out.push(k);
+  if (r.veg) out.push('veg');
+  for (const t of r.tasks||[]) if (t.done) out.push('task'+t.id);
+  if ((r.water||0) >= waterGoal(p)) out.push('water');
+  if ((r.steps||0) >= p.steps) out.push('steps');
+  if (p.foodMode === 'meals' && r.meals >= p.meals) out.push('meals');
+  if (p.foodMode === 'calories' && r.cal >= p.calories && calOk(r,p)) out.push('calories');
+  (r.mealCal||[]).forEach((v,i) => { if (v > 0) out.push('meal'+i); });
+  if (score(sel) >= 1) out.push('allDay');
+  return out;
+}
+function celebrate(el, big){
+  navigator.vibrate?.(big ? [60,40,60,40,120] : 45);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box = el?.getBoundingClientRect(), x = !box || big ? innerWidth/2 : box.x+box.width/2, y = !box || big ? innerHeight/3 : box.y;
+  const colors = ['#f79ac0','#ffd6a5','#bfe3c0','#a9d0f5','#cdb4f0','#fff1a8'];
+  for (let i = 0; i < (big?90:28); i++){
+    const c = document.createElement('i'); c.className = 'confetti';
+    c.style.cssText = `left:${x}px;top:${y}px;background:${colors[i%colors.length]}`; document.body.append(c);
+    const dx = (Math.random()-.5)*(big?380:200), up = -40-Math.random()*(big?220:110);
+    c.animate([{transform:'translate(0,0)',opacity:1},{transform:`translate(${dx*.7}px,${up}px) rotate(${Math.random()*360}deg)`,opacity:1,offset:.4},
+      {transform:`translate(${dx}px,${up+230}px) rotate(${Math.random()*900}deg)`,opacity:0}], {duration:900+Math.random()*600, easing:'cubic-bezier(.2,.6,.4,1)'}).onfinish = () => c.remove();
+  }
+}
+// ينفّذ التغيير ثم يحتفل إن اكتمل شيء جديد
+function withCheer(selector, change){
+  const before = doneKeys(); change();
+  const added = doneKeys().filter(k => !before.includes(k));
+  if (added.length) celebrate($(selector), added.includes('allDay'));
+}
+// زر الإنجاز: يملأ الهدف كاملاً، والضغط ثانية يرجع القيمة السابقة
+function fillGoal(id){
+  const n = numDef(id), r = edit(sel), goal = n.goal*n.size, cur = r[n.key];
+  r.before ||= {};
+  if ((cur||0) >= goal){
+    if (r.before[n.key] !== undefined && r.before[n.key] < goal) r[n.key] = r.before[n.key]; else delete r[n.key];
+    delete r.before[n.key];
+  } else { if (cur !== undefined) r.before[n.key] = cur; else delete r.before[n.key]; r[n.key] = goal; }
+  save(); render();
+}
+
+/* ================= النوافذ ================= */
+function modal(html){ $('#box').innerHTML = html; $('#modal').hidden = false; $('#box').scrollTop = 0; }
+const closeModal = () => { $('#modal').hidden = true; $('#box').innerHTML = ''; };
+const notice = msg => modal(`<p>${msg}</p><button class="pill primary" data-act="close" style="margin-top:14px">حسناً</button>`);
+let onConfirm = null;
+function ask(msg, fn){
+  onConfirm = fn;
+  modal(`<p>${msg}</p><div class="row" style="margin-top:16px"><button class="pill primary" data-act="yes">تأكيد</button><button class="pill" data-act="close">إلغاء</button></div>`);
+}
+
+/* ---------- تعديل الجدول ---------- */
+let scope = 'day', draftHabits = [];
+const SCOPES = {day:'هذا اليوم', week:'هذا الأسبوع', all:'طول النظام'};
+// التعديلات الأسبوعية والدائمة لا تمس الأيام التي مضت
+const startOfChange = () => sel < fromStart(today()) ? fromStart(today()) : sel;
+const weekTargets = () => { const from = startOfChange(); return weekOf(sel).filter(d => d >= from); };
+const habitChecks = (all, active) => all.map(h => `<label><input type="checkbox" name="habit" value="${h.id}" ${active.includes(h.id)?'checked':''}>${esc(h.name)}</label>`).join('');
+function knownHabits(){
+  const m = new Map(CONFIG.plan.habits.map(h => [h.id,h]));
+  for (const p of [S.base, ...S.revisions.map(r => r.patch), ...Object.values(S.overrides)]) for (const h of p.habits||[]) m.set(h.id,h);
+  return [...m.values()];
+}
+let formStart = null;
+function goalsModal(){
+  const from = scope === 'day' ? sel : startOfChange();
+  if (scope === 'week' && !weekTargets().length){ scope = 'all'; return goalsModal(); }
+  const p = scope === 'all' ? forwardPlan(from) : planFor(from);
+  formStart = p; draftHabits = knownHabits();
+  const chips = (k) => `<div class="chips">${DOW.map((n,i) => {
+    const on = scope === 'all' ? p[k+'Days'].includes(i) : weekTargets().some(d => toDate(d).getDay() === i && planFor(d)[k]);
+    const off = scope === 'week' && !weekTargets().some(d => toDate(d).getDay() === i);
+    return off ? '' : `<label><input type="checkbox" name="${k}Days" value="${i}" ${on?'checked':''}>${n}</label>`; }).join('')}</div>`;
+  const num = (name, label, v, min, max) => `<label>${label}<input type="number" name="${name}" value="${v}" min="${min}" max="${max}" step="any" required></label>`;
+  modal(`<div class="row between nowrap"><h2>تعديل الجدول</h2><button class="x" data-act="close" aria-label="إغلاق">×</button></div>
+    <div class="seg">${Object.entries(SCOPES).map(([k,n]) => `<button data-act="scope" data-s="${k}" aria-pressed="${scope===k}">${n}</button>`).join('')}</div>
+    <p class="muted" style="margin-top:8px">${scope==='day'?`يخص يوم ${sel} فقط.`:scope==='week'?`من ${from} إلى ${weekTargets().at(-1)}.`:`من ${from} فصاعداً.`}</p>
+    <form id="goalForm">
+    <details open><summary>التمارين</summary>${scope==='day'
+      ? `<div class="chips">${Object.entries(EX).map(([k,n]) => `<label><input type="checkbox" name="${k}" ${p[k]?'checked':''}>${mark(k)} ${n}</label>`).join('')}</div>`
+      : Object.entries(EX).map(([k,n]) => `<p class="sub">${mark(k)} ${n}</p>${chips(k)}`).join('')}</details>
+    <details><summary>العادات</summary><div class="chips" id="habitList">${habitChecks(draftHabits, p.habits.map(h => h.id))}</div>
+      <div class="row nowrap" style="margin-top:10px"><input class="grow" id="newHabit" maxlength="60" placeholder="عادة جديدة"><button type="button" data-act="addHabit">إضافة</button></div></details>
+    <details><summary>العناية بالبشرة</summary><div class="chips">${Object.entries(SKIN).map(([k,n]) => `<label><input type="checkbox" name="${k}" ${p[k]?'checked':''}>${n}</label>`).join('')}</div></details>
+    <details><summary>شرب المياه</summary><div class="fields">
+      <label>طريقة الحساب<select name="waterMode" id="waterMode"><option value="ml" ${p.waterMode==='ml'?'selected':''}>بالملّيلتر</option><option value="bottles" ${p.waterMode==='bottles'?'selected':''}>بعدد العلب</option></select></label>
+      ${num('water','الهدف (مل)',p.water,250,6000)}${num('bottles','عدد العلب',p.bottles,1,30)}${num('bottleSize','حجم العلبة (مل)',p.bottleSize,100,2000)}</div></details>
+    <details><summary>الأكل</summary>
+      <div class="chips" style="flex-direction:column">${[['calories','بعدد السعرات'],['meals','بعدد الوجبات'],['mealsCal','بعدد الوجبات مع سعرات كل وجبة']].map(([v,n]) => `<label><input type="radio" name="foodMode" value="${v}" ${p.foodMode===v?'checked':''}>${n}</label>`).join('')}</div>
+      <div class="fields"><div data-food="calories">${num('calories','السعرات اليومية',p.calories,1200,6000)}</div><div data-food="meals mealsCal">${num('meals','عدد الوجبات',p.meals,1,10)}</div></div>
+      <div class="fields" id="mealFields" data-food="mealsCal">${mealInputs(mealPlan(p))}</div></details>
+    <details><summary>المشي</summary><div class="fields">${num('steps','الخطوات',p.steps,500,60000)}</div></details>
+    <details><summary>أيام الدورة</summary><div class="fields">
+      <label>من<input type="date" name="pFrom"></label><label>إلى<input type="date" name="pTo"></label></div>
+      <label class="check"><input type="checkbox" name="pExempt">لا تحتسب التمارين خلالها</label>
+      ${S.periods.length?`<p class="sub">المسجلة (حدّد للحذف)</p><div class="chips">${S.periods.map((x,i) => `<label><input type="checkbox" name="pDel" value="${i}">${x.from} ← ${x.to}</label>`).join('')}</div>`:''}</details>
+    <details><summary>يوم راحة</summary><label class="check"><input type="checkbox" name="rest" ${S.rest[sel]?'checked':''}>اجعل ${sel} يوم راحة (لا يُحتسب)</label></details>
+    <div class="actions row"><button class="primary grow">حفظ التعديلات</button>
+      ${scope==='day' && S.overrides[sel]?'<button type="button" data-act="clearOverride">إلغاء استثناء اليوم</button>':''}</div></form>`);
+  syncFood();
+}
+const mealInputs = list => list.map((v,i) => `<label>سعرات الوجبة ${i+1}<input type="number" name="mealCal" value="${v}" min="50" max="3000" step="any" required></label>`).join('');
+// إظهار حقول الطريقة المختارة فقط
+function syncFood(){
+  const form = $('#goalForm'), mode = form.querySelector('[name=foodMode]:checked').value;
+  form.querySelectorAll('[data-food]').forEach(el => {
+    const on = el.dataset.food.split(' ').includes(mode);
+    el.style.display = on ? '' : 'none';
+    el.querySelectorAll('input').forEach(i => i.disabled = !on);
+  });
+}
+
+// تطبيق تعديل على نطاق محدد دون المساس بما قبله
+function applyPatch(patch, how){
+  const keys = Object.keys(patch); if (!keys.length) return;
+  if (how === 'all'){
+    const from = startOfChange(), dayKeys = keys.map(k => k.replace(/Days$/,''));
+    for (const r of S.revisions) if (r.from >= from) keys.forEach(k => delete r.patch[k]);
+    let r = S.revisions.find(x => x.from === from);
+    if (!r) S.revisions.push(r = {from, patch:{}});
+    Object.assign(r.patch, patch);
+    S.revisions = S.revisions.filter(x => Object.keys(x.patch).length).sort((a,b) => a.from.localeCompare(b.from));
+    for (const [d,o] of Object.entries(S.overrides)) if (d >= from){ dayKeys.forEach(k => delete o[k]); if (!Object.keys(o).length) delete S.overrides[d]; }
+  } else {
+    for (const d of how === 'day' ? [sel] : weekTargets()){
+      const o = {...S.overrides[d]}, w = toDate(d).getDay();
+      for (const [k,v] of Object.entries(patch)){
+        if (k.endsWith('Days')) o[k.slice(0,-4)] = v.includes(w); else o[k] = v;
+      }
+      S.overrides[d] = o;
+    }
+  }
+}
+function saveGoals(form){
+  const f = new FormData(form), p = formStart, patch = {};
+  const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+  for (const k of ['calories','steps','water','bottles','bottleSize','meals']){ if (!f.has(k)) continue; const v = +f.get(k); if (v !== p[k]) patch[k] = v; }
+  if (f.get('foodMode') !== p.foodMode) patch.foodMode = f.get('foodMode');
+  if (f.has('mealCal')){ const v = f.getAll('mealCal').map(Number); if (!same(v, mealPlan(p))) patch.mealCals = v; }
+  if (f.get('waterMode') !== p.waterMode) patch.waterMode = f.get('waterMode');
+  for (const k in SKIN) if (f.has(k) !== !!p[k]) patch[k] = f.has(k);
+  const ids = f.getAll('habit');
+  if (!same([...ids].sort(), p.habits.map(h => h.id).sort())) patch.habits = draftHabits.filter(h => ids.includes(h.id));
+  if (scope === 'day'){ for (const k in EX) if (f.has(k) !== !!p[k]) patch[k] = f.has(k); }
+  else for (const k in EX){
+    const boxes = [...form.querySelectorAll(`[name=${k}Days]`)];
+    if (boxes.some(b => b.checked !== b.defaultChecked)) patch[k+'Days'] = f.getAll(k+'Days').map(Number);
+  }
+  const pFrom = f.get('pFrom'), pTo = f.get('pTo') || pFrom;
+  if (pFrom && pTo < pFrom) return notice('تاريخ نهاية الدورة قبل بدايتها.');
+  const del = f.getAll('pDel').map(Number);
+  const commit = () => {
+    applyPatch(patch, scope);
+    S.periods = S.periods.filter((_,i) => !del.includes(i));
+    if (pFrom) S.periods.push({from:pFrom, to:pTo, exempt:f.has('pExempt')});
+    if (f.has('rest')) S.rest[sel] = true; else delete S.rest[sel];
+    save(); closeModal(); render();
+  };
+  if (scope === 'all' && Object.keys(patch).length) ask(`سيُطبق هذا التعديل من تاريخ <b>${startOfChange()}</b> فصاعداً دون المساس بالسجل السابق.`, commit);
+  else commit();
+}
+let habitToRemove = null;
+function removeModal(){
+  const h = planFor(sel).habits.find(x => x.id === habitToRemove);
+  modal(`<h2>حذف «${esc(h.name)}»</h2><p class="muted">من أي مدة؟ سجل الأيام السابقة لا يتغير.</p>
+    <div style="display:grid;gap:8px;margin-top:14px">${Object.entries(SCOPES).filter(([k]) => k !== 'week' || weekTargets().length).map(([k,n]) => `<button data-act="doRemove" data-s="${k}">${n}</button>`).join('')}<button class="primary" data-act="close">إلغاء</button></div>`);
+}
+
+/* ================= الأحداث ================= */
+function go(t){ tab = t; tipEdit = null; render(); scrollTo(0,0); const v = $('#view'); v.classList.remove('fade'); void v.offsetWidth; v.classList.add('fade'); }
+const ACT = {
+  theme: () => { S.theme = S.theme === 'dark' ? 'light' : 'dark'; save(); render(); },
+  tab: d => { if (d.t === 'cal' || d.t === 'month') calMonth = sel.slice(0,7); go(d.t); },
+  go: d => { sel = d.date; go('day'); },
+  today: () => { sel = fromStart(today()); calMonth = sel.slice(0,7); go('day'); },
+  shift: d => { sel = fromStart(addDays(sel, +d.n)); render(); },
+  month: d => { const x = toDate(calMonth+'-01'); x.setMonth(x.getMonth() + +d.n); calMonth = iso(x).slice(0,7); render(); },
+  step: d => withCheer(`#card-${d.id} .pct`, () => { const input = $(`[data-num="${d.id}"]`); input.value = +Math.max(0, (+input.value||0) + +d.d * numDef(d.id).step).toFixed(2); setNum(d.id, input.value); }),
+  meals: () => { S.mealsOpen = !S.mealsOpen; save(); render(); },
+  fill: d => withCheer(`[data-act=fill][data-id="${d.id}"]`, () => fillGoal(d.id)),
+  fillMeal: d => withCheer(`[data-act=fillMeal][data-i="${d.i}"]`, () => {
+    const r = edit(sel), i = +d.i; r.mealCal ||= [];
+    for (let k = 0; k < i; k++) r.mealCal[k] ||= 0;
+    r.mealCal[i] = r.mealCal[i] > 0 ? 0 : mealPlan(planFor(sel))[i]; save(); render();
+  }),
+  check: d => withCheer(`[data-act=check][data-key="${d.key}"]`, () => { const r = edit(sel); r.done[d.key] = !r.done[d.key]; save(); render(); }),
+  veg: d => withCheer(`[data-act=veg][data-v="${d.v}"]`, () => { const r = edit(sel); if (d.v === 'home' ? r.veg : r.veg === 'alt') delete r.veg; else r.veg = d.v; save(); render(); }),
+  rest: () => { if (S.rest[sel]) delete S.rest[sel]; else S.rest[sel] = true; save(); render(); },
+  rmHabit: d => { habitToRemove = d.id; removeModal(); },
+  doRemove: d => {
+    const without = list => list.filter(h => h.id !== habitToRemove);
+    if (d.s === 'all'){
+      const from = startOfChange(), dates = [from, ...S.revisions.map(r => r.from).filter(x => x > from)];
+      const lists = dates.map(x => [x, without(forwardPlan(x).habits)]);
+      for (const [x, habits] of lists){
+        let r = S.revisions.find(v => v.from === x); if (!r) S.revisions.push(r = {from:x, patch:{}});
+        r.patch.habits = habits;
+      }
+      S.revisions.sort((a,b) => a.from.localeCompare(b.from));
+      for (const [x,o] of Object.entries(S.overrides)) if (x >= from && o.habits) o.habits = without(o.habits);
+    } else for (const x of d.s === 'day' ? [sel] : weekTargets()) S.overrides[x] = {...S.overrides[x], habits: without(planFor(x).habits)};
+    save(); closeModal(); render();
+  },
+  delTask: d => ask('حذف هذه المهمة؟', () => { const r = edit(sel); r.tasks = r.tasks.filter(t => t.id !== d.id); save(); render(); }),
+  attach: d => { attachTo = d.owner; $('#mediaInput').click(); },
+  delMedia: d => ask('حذف هذا المرفق؟', () => {
+    const list = mediaList(d.owner); list.splice(list.findIndex(m => m.id === d.id), 1);
+    idb('readwrite', s => s.delete(d.id)).catch(() => {}); save(); render();
+  }),
+  addTip: () => { tipEdit = uid(); S.tips.push({id:tipEdit, title:'قسم جديد', text:'', media:[]}); save(); render(); $('#tipForm').scrollIntoView(); },
+  editTip: d => { tipEdit = d.id; render(); },
+  delTip: d => ask('حذف هذا القسم ومرفقاته؟', () => {
+    for (const m of S.tips.find(t => t.id === d.id).media) idb('readwrite', s => s.delete(m.id)).catch(() => {});
+    S.tips = S.tips.filter(t => t.id !== d.id); tipEdit = null; save(); render();
+  }),
+  chart: d => { chartKey = d.k; render(); },
+  delBody: d => ask(`حذف قياس ${d.date}؟`, () => { S.body = S.body.filter(b => b.date !== d.date); save(); render(); }),
+  goals: () => { scope = 'day'; goalsModal(); },
+  scope: d => { scope = d.s; goalsModal(); },
+  addHabit: () => {
+    const name = $('#newHabit').value.trim(); if (!name) return;
+    const h = {id:'h'+uid(), name}; draftHabits.push(h);
+    $('#habitList').insertAdjacentHTML('beforeend', habitChecks([h], [h.id])); $('#newHabit').value = '';
+  },
+  clearOverride: () => { delete S.overrides[sel]; save(); closeModal(); render(); },
+  close: () => closeModal(),
+  yes: () => { const fn = onConfirm; closeModal(); fn(); },
+  import: () => $('#file').click(),
+  export: async () => {
+    const media = {};
+    for (const m of [...Object.values(S.days).flatMap(r => r.media||[]), ...S.tips.flatMap(t => t.media)]){
+      try {
+        const blob = await idb('readonly', s => s.get(m.id));
+        if (blob) media[m.id] = await new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(blob); });
+      } catch(e){ return notice('تعذّر قراءة أحد المرفقات، فلم تُصدَّر النسخة.'); }
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({...S, mediaFiles:media})], {type:'application/json'}));
+    a.download = `my-plan-backup-${today()}.json`;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) ACT[b.dataset.act](b.dataset); });
+document.addEventListener('toggle', e => { const k = e.target.dataset?.stat; if (k) e.target.open ? openStats.add(k) : openStats.delete(k); }, true);
+document.addEventListener('toggle', e => { if (e.target.id === 'tasksec' && S.tasksClosed === e.target.open){ S.tasksClosed = !e.target.open; save(); } }, true);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+  if (e.key === 'Enter' && e.target.id === 'newHabit'){ e.preventDefault(); ACT.addHabit(); }
+});
+// افتح القسم إن كان فيه حقل غير صالح
+document.addEventListener('invalid', e => { const d = e.target.closest('details'); if (d) d.open = true; }, true);
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.num) setNum(t.dataset.num, t.value);
+  else if (t.dataset.meal){
+    const r = edit(sel), i = +t.dataset.meal; r.mealCal ||= [];
+    for (let k = 0; k < i; k++) r.mealCal[k] ||= 0;
+    r.mealCal[i] = Math.max(0, +t.value||0); save();
+  }
+  else if (t.name === 'meals' && t.form?.id === 'goalForm'){
+    const n = clamp(Math.floor(+t.value||0), 0, 10);
+    const each = Math.round((+t.form.calories.value||CONFIG.plan.calories)/(n||1));
+    if (n){ $('#mealFields').innerHTML = mealInputs(Array(n).fill(each)); syncFood(); }
+  }
+  else if (t.dataset.text){ edit(sel)[t.dataset.text] = t.value; save(); }
+  else if ('month' in t.dataset){ S.months[calMonth] = t.value; save(); }
+  else if (t.id === 'name'){ S.name = t.value.trim(); save(); $('#hello').textContent = S.name ? `أهلاً ${S.name}` : 'خطتي'; }
+});
+document.addEventListener('change', async e => {
+  const t = e.target;
+  if (t.name === 'foodMode') syncFood();
+  else if (t.dataset.meal) render();
+  else if (t.id === 'pick' && isDate(t.value)){ sel = fromStart(t.value); render(); }
+  else if (t.dataset.task){ withCheer(`[data-task="${t.dataset.task}"]`, () => { edit(sel).tasks.find(x => x.id === t.dataset.task).done = t.checked; save(); }); }
+  else if (t.id === 'weekStart'){ S.weekStart = +t.value; save(); }
+  else if (t.id === 'target'){ S.targetWeight = +t.value > 0 ? +t.value : null; save(); render(); }
+  else if (t.id === 'current' && +t.value > 0){
+    const d = today(), old = S.body.find(b => b.date === d);
+    if (old) old.weight = +t.value; else S.body.push({date:d, weight:+t.value});
+    S.body.sort((a,b) => a.date.localeCompare(b.date)); save(); render();
+  }
+  else if (t.id === 'mediaInput'){
+    const files = [...t.files], owner = attachTo; t.value = '';
+    for (const file of files){
+      if (!/^(image|video)\//.test(file.type)) continue;
+      if (file.size > CONFIG.maxFileMB*1048576){ notice(`الملف أكبر من ${CONFIG.maxFileMB} ميغابايت.`); continue; }
+      const id = uid();
+      try { await idb('readwrite', s => s.put(file, id)); } catch(err){ notice('تعذّر حفظ الملف في هذا المتصفح.'); continue; }
+      mediaList(owner).push({id, type:file.type, name:file.name});
+    }
+    save(); render();
+  }
+  else if (t.id === 'file' && t.files[0]){
+    const file = t.files[0]; t.value = '';
+    try {
+      const raw = JSON.parse(await file.text()), data = normalize(raw);
+      ask('سيحل محتوى النسخة محل جميع بياناتك الحالية. متابعة؟', async () => {
+        for (const [id,url] of Object.entries(raw.mediaFiles||{})){
+          if (!safeId(id) || !/^data:(image|video)\//.test(url)) continue;
+          try { const blob = await (await fetch(url)).blob(); await idb('readwrite', s => s.put(blob, id)); } catch(err){ warn('تعذّر استرجاع بعض المرفقات.'); }
+        }
+        S = data; save(); render();
+      });
+    } catch(err){ notice('الملف ليس نسخة احتياطية صالحة لهذا التطبيق.'); }
+  }
+});
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const id = e.target.id, f = new FormData(e.target);
+  if (id === 'taskForm'){
+    const text = $('#taskText').value.trim(); if (!text) return;
+    (edit(sel).tasks ||= []).push({id:uid(), text, done:false}); save(); render(); $('#taskText').focus();
+  } else if (id === 'goalForm') saveGoals(e.target);
+  else if (id === 'tipForm'){
+    const t = S.tips.find(x => x.id === tipEdit); t.title = f.get('title'); t.text = f.get('text'); tipEdit = null; save(); render();
+  } else if (id === 'bodyForm'){
+    const date = f.get('date'), o = {};
+    for (const k in CONFIG.measures) if (+f.get(k) > 0) o[k] = +f.get(k);
+    if (!Object.keys(o).length) return notice('أدخل قياساً واحداً على الأقل.');
+    const old = S.body.find(b => b.date === date);
+    if (old) Object.assign(old, o); else S.body.push({date, ...o});
+    S.body.sort((a,b) => a.date.localeCompare(b.date)); save(); render();
+  }
+});
+
+save(); render();
+</script>
+</body>
+</html>
