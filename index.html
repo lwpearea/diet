@@ -22,14 +22,17 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--acce
 :focus-visible{outline:3px solid var(--strong);outline-offset:2px}
 h1{font-size:1.2rem}h2{font-size:1.08rem}h3{font-size:.98rem}
 .wrap{max-width:760px;margin:auto;padding-inline:16px}
-header{padding-top:calc(10px + env(safe-area-inset-top))}
+header{padding-top:calc(10px + env(safe-area-inset-top));gap:10px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .between{justify-content:space-between}
 .nowrap{flex-wrap:nowrap}
 .grow{flex:1;min-width:0}
 .muted{color:var(--muted);font-size:.86rem}
 .primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
-.pill{border-radius:99px;min-height:40px;font-size:.88rem;padding-inline:16px}
+.pill{border-radius:99px;min-height:40px;font-size:.88rem;padding-inline:14px;white-space:nowrap}
+.auth-chip{display:inline-flex;align-items:center;gap:8px;max-width:210px}
+.auth-chip img{width:24px;height:24px;border-radius:50%;object-fit:cover;flex:none}
+.auth-chip span{overflow:hidden;text-overflow:ellipsis}
 .icon{min-width:44px;padding:0;font-size:1.3rem;line-height:1}
 .x{border:0;background:transparent;color:var(--muted);min-width:36px;min-height:36px;padding:0;font-size:1.2rem}
 nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(8px + env(safe-area-inset-top)) 10px 8px}
@@ -42,7 +45,6 @@ main.fade{animation:fade .25s ease}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-top:12px;box-shadow:var(--shadow)}
 .section{font-size:.84rem;color:var(--muted);margin:22px 4px 0;font-weight:600}
-/* بطاقة ملوّنة: اللون --h والتشبع --s */
 .item{background:hsl(var(--h) var(--s) var(--tint-l));border-color:hsl(var(--h) var(--s) var(--edge-l))}
 .bar{height:7px;border-radius:9px;background:var(--line);overflow:hidden;margin-block:10px}
 .bar i{display:block;height:100%;width:var(--w,0%);background:hsl(var(--h) var(--s) var(--bar-l));border-radius:9px;transition:width .3s}
@@ -134,28 +136,60 @@ details.sec>summary{font-size:.95rem;padding-inline:4px}
 </head>
 <body>
 <div id="warn" role="alert" hidden></div>
-<header class="wrap row between nowrap"><div class="grow"><h1 id="hello">خطتي</h1><div class="muted" id="subhead"></div></div><button class="pill" id="themeBtn" data-act="theme" aria-label="تبديل الوضع"></button></header>
+<header class="wrap row between nowrap">
+  <div class="grow">
+    <h1 id="hello">خطتي</h1>
+    <div class="muted" id="subhead"></div>
+  </div>
+  <div class="row nowrap">
+    <button class="pill primary" id="authBtn" data-act="googleLogin">دخول بقوقل</button>
+    <button class="pill" id="themeBtn" data-act="theme" aria-label="تبديل الوضع"></button>
+  </div>
+</header>
 <nav id="tabs"></nav>
 <main class="wrap" id="view"></main>
 <input type="file" id="mediaInput" accept="image/*,video/*" multiple hidden>
 <div id="modal" hidden><div role="dialog" aria-modal="true" id="box"></div></div>
 
-<script>
-/* ================= الإعدادات الافتراضية: عدّلها من هنا ================= */
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+import { getFirestore, doc, getDoc, setDoc } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+const firebaseConfig = {
+  apiKey: "AIzaSyC_td9NpMlWySOXwda8im2WXnpMhRtz71o",
+  authDomain: "dietappme.firebaseapp.com",
+  projectId: "dietappme",
+  storageBucket: "dietappme.firebasestorage.app",
+  messagingSenderId: "18912554590",
+  appId: "1:18912554590:web:1a64dcfd623b845d9f0ecf",
+  measurementId: "G-BDCH89XJEN"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const dbCloud = getFirestore(app);
+const provider = new GoogleAuthProvider();
+provider.setCustomParameters({ prompt: 'select_account' });
+
+let currentUser = null;
+let cloudTimer = null;
+let applyingCloud = false;
+
 const CONFIG = {
   storageKey: 'myPlan.v1',
-  startDate: '2026-12-26',          // لا يُحتسب ما قبله
-  weekStart: 6,                     // 6 = السبت
+  startDate: '2026-12-26',
+  weekStart: 6,
   plan: {
     calories: 1400,
     steps: 5000,
     skinAM: false, skinPM: false,
-    foodMode: 'calories',           // 'calories' أو 'meals' أو 'mealsCal'
+    foodMode: 'calories',
     meals: 3,
-    mealCals: [400,500,500],        // سعرات كل وجبة
-    waterMode: 'ml',                // 'ml' أو 'bottles'
+    mealCals: [400,500,500],
+    waterMode: 'ml',
     water: 2000, bottles: 4, bottleSize: 500,
-    walkDays: [0,1,2,3,5],          // 0 = الأحد
+    walkDays: [0,1,2,3,5],
     pilatesDays: [1,3],
     resDays: [], cardioDays: [],
     habits: [{id:'fast',name:'الصيام المتقطع'},{id:'sugar',name:'بدون سكر مضاف'},{id:'veg',name:'الخضروات والألياف'}]
@@ -177,7 +211,6 @@ const CONFIG = {
   ]
 };
 
-/* ================= أدوات ================= */
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
@@ -198,13 +231,12 @@ const SKIN = { skinAM:'روتين البشرة الصباحي', skinPM:'روتي
 const EX = { walk:'المشي', pilates:'البيلاتس', res:'المقاومة', cardio:'الكارديو' };
 const clip = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M20 11.5 12 19.5a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"/></svg>';
 
-/* ================= البيانات ================= */
 const fresh = () => ({
   app:'myPlan', version:2, tasksClosed:false, mealsOpen:false, name:'', targetWeight:null,
   theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
   weekStart: CONFIG.weekStart,
-  base: structuredClone(CONFIG.plan),   // لا يتغير بعد الإنشاء
-  revisions: [],                        // {from, patch}
+  base: structuredClone(CONFIG.plan),
+  revisions: [],
   overrides: {}, rest: {}, periods: [], days: {}, months: {}, body: [],
   tips: CONFIG.tips.map(([title,text], i) => ({id:'tip'+i, title, text, media:[]}))
 });
@@ -261,8 +293,6 @@ function normalize(raw){
   if (Array.isArray(raw.tips)) s.tips = raw.tips.filter(t => t && safeId(t.id)).map(t => ({id:t.id, title:String(t.title||''), text:String(t.text||''), media:cleanMedia(t.media)}));
   return s;
 }
-
-// ترقية بيانات النسخة السابقة دون تغيير أهداف الأيام التي مضت
 function upgrade(v1){
   const n = fresh(), t = fromStart(today()), old = v1.base || {};
   const conv = p => { const o = {...p}; delete o.fasting; delete o.eatStart; delete o.eatEnd; return o; };
@@ -298,9 +328,30 @@ let S;
   }
 })();
 function warn(msg){ const w = $('#warn'); w.textContent = msg; w.hidden = false; }
+function clearWarn(){ const w = $('#warn'); w.textContent = ''; w.hidden = true; }
+
+function scheduleCloudSave(){
+  if (!currentUser || applyingCloud) return;
+  clearTimeout(cloudTimer);
+  cloudTimer = setTimeout(async () => {
+    try {
+      const ref = doc(dbCloud, 'users', currentUser.uid, 'plan', 'state');
+      await setDoc(ref, {
+        data: JSON.parse(JSON.stringify(S)),
+        email: currentUser.email || '',
+        displayName: currentUser.displayName || '',
+        updatedAt: Date.now()
+      }, { merge: true });
+    } catch (err) {
+      warn('تعذّر المزامنة السحابية. تحققي من قواعد Firestore.');
+    }
+  }, 600);
+}
+
 function save(){
   try { localStorage.setItem(CONFIG.storageKey, JSON.stringify(S)); }
   catch(e){ warn('تعذّر الحفظ في هذا المتصفح. صدّر نسخة احتياطية قبل الإغلاق.'); }
+  scheduleCloudSave();
 }
 
 /* ---------- تخزين الصور والفيديو (IndexedDB) ---------- */
@@ -356,7 +407,6 @@ const calOk = (r,p) => { const v = dayCal(r,p), g = calGoal(p); return v > 0 && 
 const foodScore = (r,p) => p.foodMode === 'meals' ? Math.min((r.meals||0)/p.meals, 1) : calOk(r,p) ? 1 : 0;
 const habitDone = (r,id) => id === 'veg' ? !!r.veg : !!r.done[id];
 
-// نسبة التزام اليوم (0..1). يوم الراحة لا يُحتسب
 function score(date){
   if (S.rest[date]) return null;
   const r = rec(date), p = planFor(date);
@@ -421,7 +471,6 @@ function dayBtn(d, label = true){
     ${label?`<small>${DOW[toDate(d).getDay()].replace('ال','')}</small>`:''}<b>${toDate(d).getDate()}</b><span class="marks">${marks}</span></button>`;
 }
 
-/* ---------- اليوم ---------- */
 function numDef(id){
   const p = planFor(sel), r = rec(sel);
   if (id === 'water'){
@@ -511,7 +560,6 @@ function vDay(){
     ${gallery(r.media, 'day:'+sel)}<div style="margin-top:8px">${clipBtn('day:'+sel)}</div></section>`;
 }
 
-/* ---------- التقويم ---------- */
 const monthNav = () => `<div class="row between nowrap"><button class="icon" data-act="month" data-n="-1" aria-label="الشهر السابق" ${calMonth<=START.slice(0,7)?'disabled':''}>‹</button>
   <h2>${fmt(calMonth+'-01',{month:'long',year:'numeric'})}</h2><button class="icon" data-act="month" data-n="1" aria-label="الشهر التالي">›</button></div>`;
 function vCal(){
@@ -523,7 +571,6 @@ function vCal(){
     <button class="pill" data-act="today">اليوم الحالي</button></section>`;
 }
 
-/* ---------- الأسبوع ---------- */
 const openStats = new Set();
 const stat = (t, v, sub, ratio, hue) => `<details class="card item" data-stat="${t}" ${openStats.has(t)?'open':''} style="--h:${hue};--s:${sat(ratio||0)}"><summary>${t}</summary><div class="big">${v}</div><div class="muted">${sub}</div></details>`;
 function vWeek(){
@@ -545,7 +592,6 @@ function vWeek(){
   </div>`;
 }
 
-/* ---------- التقدم ---------- */
 function highlights(dates){
   const m = summary(dates), out = [];
   let run = 0, best = 0;
@@ -600,7 +646,6 @@ function vMonth(){
         <p class="muted">الرقم الصغير هو الفرق عن أول قراءة.</p>`:''}</section>`;
 }
 
-/* ---------- النصائح ---------- */
 function vTips(){
   return `<p class="section">تُكتب مرة واحدة وتعدّلها متى شئت.</p>
     ${S.tips.map(t => t.id === tipEdit
@@ -612,23 +657,42 @@ function vTips(){
     <button class="primary" style="width:100%;margin-top:14px" data-act="addTip">إضافة قسم</button>`;
 }
 
-/* ---------- الإعدادات ---------- */
 const NAMES = {calories:'السعرات',steps:'الخطوات',water:'الماء (مل)',bottles:'عدد العلب',bottleSize:'حجم العلبة',waterMode:'طريقة الماء',meals:'عدد الوجبات',foodMode:'طريقة الأكل',mealCals:'سعرات الوجبات',habits:'العادات',walkDays:'أيام المشي',pilatesDays:'أيام البيلاتس',resDays:'أيام المقاومة',cardioDays:'أيام الكارديو',skinAM:'روتين صباحي',skinPM:'روتين مسائي'};
 const show = (k,v) => k in SKIN ? (v?'مضاف':'محذوف') : k==='habits' ? v.map(h => esc(h.name)).join('، ') || 'لا شيء' : Array.isArray(v) ? v.map(i => DOW[i]).join('، ') || 'لا شيء' : k==='waterMode' ? (v==='ml'?'مل':'علب') : k==='foodMode' ? {calories:'بالسعرات',meals:'بالوجبات',mealsCal:'وجبات بسعراتها'}[v] : k==='mealCals' ? v.join('، ') : v;
 function vSet(){
-  return `<section class="card"><label class="field">اسمك<input id="name" maxlength="40" value="${esc(S.name)}" placeholder="اكتب اسمك"></label></section>
+  return `<section class="card"><h3>الحساب والمزامنة</h3>
+    <p class="muted">${currentUser ? `مسجّل دخول: ${esc(currentUser.email || currentUser.displayName || '')} — بياناتك متزامنة سحابياً.` : 'أنتِ حالياً على التخزين المحلي. اضغطي «دخول بقوقل» لحفظ بياناتك ومزامنتها عبر الأجهزة.'}</p>
+    <div class="row" style="margin-top:10px">${currentUser ? '<button class="pill" data-act="googleLogout">تسجيل الخروج</button>' : '<button class="pill primary" data-act="googleLogin">تسجيل الدخول بقوقل</button>'}</div></section>
+    <section class="card"><label class="field">اسمك<input id="name" maxlength="40" value="${esc(S.name)}" placeholder="اكتب اسمك"></label></section>
     <section class="card"><label class="field">بداية الأسبوع<select id="weekStart">${[6,0,1].map(i => `<option value="${i}" ${S.weekStart===i?'selected':''}>${DOW[i]}</option>`).join('')}</select></label></section>
-    <section class="card"><h3>النسخ الاحتياطي</h3><p class="muted">بياناتك محفوظة في هذا المتصفح فقط. النسخة تشمل الصور والفيديو.</p>
+    <section class="card"><h3>النسخ الاحتياطي</h3><p class="muted">نسخة JSON تشمل بياناتك والصور والفيديو المخزنة في هذا الجهاز.</p>
       <div class="row" style="margin-top:8px"><button class="primary" data-act="export">تصدير JSON</button><button data-act="import">استيراد JSON</button><input type="file" id="file" accept=".json,application/json" hidden></div></section>
     <section class="card"><h3>سجل تعديلات الجدول</h3>${S.revisions.map(r => `<p class="muted"><b>من ${r.from}:</b> ${Object.entries(r.patch).map(([k,v]) => `${NAMES[k]}: ${show(k,v)}`).join(' · ')}</p>`).join('') || '<p class="muted">لا توجد تعديلات بعد.</p>'}</section>`;
 }
 
 const VIEWS = {day:vDay, cal:vCal, week:vWeek, month:vMonth, tips:vTips, set:vSet};
+function renderAuthHeader(){
+  const btn = $('#authBtn');
+  if (!btn) return;
+  if (currentUser){
+    const label = currentUser.displayName || currentUser.email || 'حسابي';
+    btn.className = 'pill auth-chip';
+    btn.dataset.act = 'googleLogout';
+    btn.title = 'تسجيل الخروج';
+    btn.innerHTML = `${currentUser.photoURL ? `<img src="${esc(currentUser.photoURL)}" alt="">` : ''}<span>${esc(label)}</span>`;
+  } else {
+    btn.className = 'pill primary';
+    btn.dataset.act = 'googleLogin';
+    btn.title = 'تسجيل الدخول بحساب قوقل';
+    btn.textContent = 'دخول بقوقل';
+  }
+}
 function render(){
   document.documentElement.dataset.theme = S.theme;
   $('#hello').textContent = S.name ? `أهلاً ${S.name}` : 'خطتي';
   $('#subhead').textContent = fmt(today(),{weekday:'long',day:'numeric',month:'long'});
   $('#themeBtn').textContent = S.theme === 'dark' ? 'فاتح' : 'داكن';
+  renderAuthHeader();
   $('#tabs').innerHTML = `<div>${Object.entries(TABS).map(([k,v]) => `<button data-act="tab" data-t="${k}" aria-selected="${k===tab}">${v}</button>`).join('')}</div>`;
   $('#view').innerHTML = VIEWS[tab]();
   hydrate();
@@ -650,7 +714,6 @@ function setNum(id, raw){
   save(); refresh(id);
 }
 
-/* ================= الاحتفال ================= */
 function doneKeys(){
   const r = rec(sel), p = planFor(sel), out = [];
   for (const [k,v] of Object.entries(r.done)) if (v) out.push(k);
@@ -677,13 +740,11 @@ function celebrate(el, big){
       {transform:`translate(${dx}px,${up+230}px) rotate(${Math.random()*900}deg)`,opacity:0}], {duration:900+Math.random()*600, easing:'cubic-bezier(.2,.6,.4,1)'}).onfinish = () => c.remove();
   }
 }
-// ينفّذ التغيير ثم يحتفل إن اكتمل شيء جديد
 function withCheer(selector, change){
   const before = doneKeys(); change();
   const added = doneKeys().filter(k => !before.includes(k));
   if (added.length) celebrate($(selector), added.includes('allDay'));
 }
-// زر الإنجاز: يملأ الهدف كاملاً، والضغط ثانية يرجع القيمة السابقة
 function fillGoal(id){
   const n = numDef(id), r = edit(sel), goal = n.goal*n.size, cur = r[n.key];
   r.before ||= {};
@@ -694,7 +755,6 @@ function fillGoal(id){
   save(); render();
 }
 
-/* ================= النوافذ ================= */
 function modal(html){ $('#box').innerHTML = html; $('#modal').hidden = false; $('#box').scrollTop = 0; }
 const closeModal = () => { $('#modal').hidden = true; $('#box').innerHTML = ''; };
 const notice = msg => modal(`<p>${msg}</p><button class="pill primary" data-act="close" style="margin-top:14px">حسناً</button>`);
@@ -704,10 +764,8 @@ function ask(msg, fn){
   modal(`<p>${msg}</p><div class="row" style="margin-top:16px"><button class="pill primary" data-act="yes">تأكيد</button><button class="pill" data-act="close">إلغاء</button></div>`);
 }
 
-/* ---------- تعديل الجدول ---------- */
 let scope = 'day', draftHabits = [];
 const SCOPES = {day:'هذا اليوم', week:'هذا الأسبوع', all:'طول النظام'};
-// التعديلات الأسبوعية والدائمة لا تمس الأيام التي مضت
 const startOfChange = () => sel < fromStart(today()) ? fromStart(today()) : sel;
 const weekTargets = () => { const from = startOfChange(); return weekOf(sel).filter(d => d >= from); };
 const habitChecks = (all, active) => all.map(h => `<label><input type="checkbox" name="habit" value="${h.id}" ${active.includes(h.id)?'checked':''}>${esc(h.name)}</label>`).join('');
@@ -755,7 +813,6 @@ function goalsModal(){
   syncFood();
 }
 const mealInputs = list => list.map((v,i) => `<label>سعرات الوجبة ${i+1}<input type="number" name="mealCal" value="${v}" min="50" max="3000" step="any" required></label>`).join('');
-// إظهار حقول الطريقة المختارة فقط
 function syncFood(){
   const form = $('#goalForm'), mode = form.querySelector('[name=foodMode]:checked').value;
   form.querySelectorAll('[data-food]').forEach(el => {
@@ -764,8 +821,6 @@ function syncFood(){
     el.querySelectorAll('input').forEach(i => i.disabled = !on);
   });
 }
-
-// تطبيق تعديل على نطاق محدد دون المساس بما قبله
 function applyPatch(patch, how){
   const keys = Object.keys(patch); if (!keys.length) return;
   if (how === 'all'){
@@ -821,9 +876,25 @@ function removeModal(){
     <div style="display:grid;gap:8px;margin-top:14px">${Object.entries(SCOPES).filter(([k]) => k !== 'week' || weekTargets().length).map(([k,n]) => `<button data-act="doRemove" data-s="${k}">${n}</button>`).join('')}<button class="primary" data-act="close">إلغاء</button></div>`);
 }
 
-/* ================= الأحداث ================= */
 function go(t){ tab = t; tipEdit = null; render(); scrollTo(0,0); const v = $('#view'); v.classList.remove('fade'); void v.offsetWidth; v.classList.add('fade'); }
 const ACT = {
+  googleLogin: async () => {
+    clearWarn();
+    try {
+      await signInWithPopup(auth, provider);
+    } catch (err) {
+      if (err?.code === 'auth/popup-blocked' || err?.code === 'auth/operation-not-supported-in-this-environment') {
+        await signInWithRedirect(auth, provider);
+      } else if (err?.code !== 'auth/popup-closed-by-user') {
+        notice(`تعذّر تسجيل الدخول بقوقل: ${esc(err?.message || '')}`);
+      }
+    }
+  },
+  googleLogout: async () => {
+    clearTimeout(cloudTimer);
+    await signOut(auth);
+    render();
+  },
   theme: () => { S.theme = S.theme === 'dark' ? 'light' : 'dark'; save(); render(); },
   tab: d => { if (d.t === 'cal' || d.t === 'month') calMonth = sel.slice(0,7); go(d.t); },
   go: d => { sel = d.date; go('day'); },
@@ -903,7 +974,6 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') closeModal();
   if (e.key === 'Enter' && e.target.id === 'newHabit'){ e.preventDefault(); ACT.addHabit(); }
 });
-// افتح القسم إن كان فيه حقل غير صالح
 document.addEventListener('invalid', e => { const d = e.target.closest('details'); if (d) d.open = true; }, true);
 document.addEventListener('input', e => {
   const t = e.target;
@@ -977,6 +1047,34 @@ document.addEventListener('submit', e => {
     if (old) Object.assign(old, o); else S.body.push({date, ...o});
     S.body.sort((a,b) => a.date.localeCompare(b.date)); save(); render();
   }
+});
+
+onAuthStateChanged(auth, async (user) => {
+  currentUser = user;
+  if (user){
+    applyingCloud = true;
+    try {
+      const ref = doc(dbCloud, 'users', user.uid, 'plan', 'state');
+      const snap = await getDoc(ref);
+      if (snap.exists() && snap.data()?.data){
+        S = normalize(snap.data().data);
+        localStorage.setItem(CONFIG.storageKey, JSON.stringify(S));
+      } else {
+        await setDoc(ref, {
+          data: JSON.parse(JSON.stringify(S)),
+          email: user.email || '',
+          displayName: user.displayName || '',
+          updatedAt: Date.now()
+        }, { merge: true });
+      }
+      clearWarn();
+    } catch (err) {
+      warn('تعذّر قراءة البيانات السحابية. تحققي من إعدادات Firestore.');
+    } finally {
+      applyingCloud = false;
+    }
+  }
+  render();
 });
 
 save(); render();
