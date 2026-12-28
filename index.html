@@ -1070,5 +1070,64 @@ document.addEventListener('submit', e => {
 
 save(); Cloud.loadLib(); render();
 </script>
+  <!-- زر تسجيل الدخول (مثال بسيط) -->
+<button id="googleSignInBtn">تسجيل الدخول باستخدام Google</button>
+<button id="signOutBtn" style="display:none;">تسجيل الخروج</button>
+<p id="userStatus"></p>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+  import {
+    getAuth,
+    GoogleAuthProvider,
+    signInWithPopup,
+    signOut,
+    onAuthStateChanged
+  } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+  // ضعي هنا بيانات مشروعك من Firebase Console
+  const firebaseConfig = {
+    apiKey: "ضع_الـ_API_KEY_هنا",
+    authDomain: "ضع_الـ_AUTH_DOMAIN_هنا",
+    projectId: "ضع_الـ_PROJECT_ID_هنا",
+    appId: "ضع_الـ_APP_ID_هنا"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const provider = new GoogleAuthProvider();
+
+  const signInBtn = document.getElementById("googleSignInBtn");
+  const signOutBtn = document.getElementById("signOutBtn");
+  const userStatus = document.getElementById("userStatus");
+
+  // زر تسجيل الدخول
+  signInBtn.addEventListener("click", async () => {
+    try {
+      await signInWithPopup(auth, provider);
+    } catch (error) {
+      console.error("خطأ في تسجيل الدخول:", error);
+      alert("تعذّر تسجيل الدخول: " + error.message);
+    }
+  });
+
+  // زر تسجيل الخروج
+  signOutBtn.addEventListener("click", async () => {
+    await signOut(auth);
+  });
+
+  // متابعة حالة المستخدم تلقائياً
+  onAuthStateChanged(auth, (user) => {
+    if (user) {
+      userStatus.textContent = `مرحباً، ${user.displayName || user.email}`;
+      signInBtn.style.display = "none";
+      signOutBtn.style.display = "inline-block";
+    } else {
+      userStatus.textContent = "لم يتم تسجيل الدخول";
+      signInBtn.style.display = "inline-block";
+      signOutBtn.style.display = "none";
+    }
+  });
+</script>
 </body>
 </html>
