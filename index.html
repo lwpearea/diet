@@ -140,12 +140,20 @@ details.sec>summary{font-size:.95rem;padding-inline:4px}
 <input type="file" id="mediaInput" accept="image/*,video/*" multiple hidden>
 <div id="modal" hidden><div role="dialog" aria-modal="true" id="box"></div></div>
 
-<script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
 /* ================= الإعدادات الافتراضية: عدّلها من هنا ================= */
 const CONFIG = {
   storageKey: 'myPlan.v1',
-  googleClientId: '',              // الصق معرّف العميل هنا، أو أدخله من «الإعدادات»
-  driveFile: 'my-plan.json',
+  firebase: {
+    apiKey: "AIzaSyC_td9NpMlWySOXwda8im2WXnpMhRtz71o",
+    authDomain: "dietappme.firebaseapp.com",
+    projectId: "dietappme",
+    appId: "1:18912554590:web:1a64dcfd623b845d9f0ecf"
+  },
   startDate: '2026-12-26',          // لا يُحتسب ما قبله
   weekStart: 6,                     // 6 = السبت
   plan: {
@@ -205,8 +213,8 @@ const fresh = () => ({
   app:'myPlan', version:2, tasksClosed:false, mealsOpen:false, name:'', targetWeight:null,
   theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
   weekStart: CONFIG.weekStart,
-  base: structuredClone(CONFIG.plan),   // لا يتغير بعد الإنشاء
-  revisions: [],                        // {from, patch}
+  base: structuredClone(CONFIG.plan),
+  revisions: [],
   overrides: {}, rest: {}, periods: [], days: {}, months: {}, body: [],
   tips: CONFIG.tips.map(([title,text], i) => ({id:'tip'+i, title, text, media:[]}))
 });
@@ -265,7 +273,6 @@ function normalize(raw){
   return s;
 }
 
-// ترقية بيانات النسخة السابقة دون تغيير أهداف الأيام التي مضت
 function upgrade(v1){
   const n = fresh(), t = fromStart(today()), old = v1.base || {};
   const conv = p => { const o = {...p}; delete o.fasting; delete o.eatStart; delete o.eatEnd; return o; };
@@ -310,97 +317,85 @@ function save(){
   catch(e){ warn('تعذّر الحفظ في هذا المتصفح. سجّل الدخول بحساب Google من الإعدادات وزامن قبل الإغلاق.'); }
 }
 
-/* ---------- المزامنة مع Google Drive ----------
-   تُحفظ البيانات في مجلد خاص بالتطبيق داخل Drive (لا يرى التطبيق بقية ملفاتك) */
+/* ---------- تسجيل الدخول والمزامنة مع Firebase ---------- */
 const Cloud = (() => {
-  const KEY = CONFIG.storageKey, API = 'https://www.googleapis.com';
-  const get = k => { try { return localStorage.getItem(KEY+k); } catch(e){ return null; } };
-  const put = (k,v) => { try { v == null ? localStorage.removeItem(KEY+k) : localStorage.setItem(KEY+k, v); } catch(e){} };
-  const meta = () => { try { return JSON.parse(get('.sync')) || null; } catch(e){ return null; } };
-  let token = null, expires = 0, timer, busy = false, again = false, client, status = '';
-  const id = () => get('.clientId') || CONFIG.googleClientId;
-  const signedIn = () => token && Date.now() < expires;
+  let app = null, auth = null, db = null, provider = null;
+  let user = null, timer = null, busy = false, status = '';
+  const configured = () => CONFIG.firebase && CONFIG.firebase.apiKey && !CONFIG.firebase.apiKey.startsWith('PUT_');
   const say = t => { status = t; const el = $('#syncStatus'); if (el) el.textContent = t; };
-  function loadLib(){
-    if (!id() || location.protocol === 'file:' || document.getElementById('gsi')) return;
-    const sc = document.createElement('script'); sc.id = 'gsi'; sc.async = true; sc.src = 'https://accounts.google.com/gsi/client';
-    sc.onerror = () => { sc.remove(); say('تعذّر الاتصال بخدمة Google.'); };
-    document.head.append(sc);
-  }
-  function signIn(){
-    if (!window.google?.accounts){ loadLib(); return say('جارٍ تحميل خدمة Google، اضغط مرة أخرى بعد لحظة.'); }
-    client = google.accounts.oauth2.initTokenClient({
-      client_id: id(), scope: 'https://www.googleapis.com/auth/drive.appdata',
-      callback: res => {
-        if (res.error || !res.access_token) return say('لم يكتمل تسجيل الدخول.');
-        token = res.access_token; expires = Date.now() + (res.expires_in - 60)*1000; render(); sync();
-      },
-      error_callback: () => say('أُغلقت نافذة الدخول قبل إكماله.')
+  const ref = () => doc(db, 'plans', user.uid);
+
+  function init(){
+    if (!configured() || auth) return;
+    app = initializeApp(CONFIG.firebase);
+    auth = getAuth(app);
+    db = getFirestore(app);
+    provider = new GoogleAuthProvider();
+    onAuthStateChanged(auth, u => {
+      user = u;
+      if (u){ say('مرحباً، ' + (u.displayName || u.email)); sync(); }
+      else say('');
+      render();
     });
-    client.requestAccessToken();
   }
-  async function call(path, opt = {}){
-    const res = await fetch(API+path, {...opt, headers:{...opt.headers, Authorization:'Bearer '+token}});
-    if (res.status === 401){ token = null; throw new Error('auth'); }
-    if (!res.ok) throw new Error(res.status);
-    return res;
-  }
-  const find = async () => (await (await call(`/drive/v3/files?spaces=appDataFolder&fields=files(id)&q=${encodeURIComponent(`name='${CONFIG.driveFile}'`)}`)).json()).files[0];
-  const done = remote => { put('.sync', JSON.stringify({remote, local:S.updatedAt||0})); say('تمت المزامنة ' + new Date().toLocaleTimeString('ar-u-nu-latn', {hour:'2-digit', minute:'2-digit'})); };
-  async function upload(file){
-    const body = JSON.stringify(S), stamp = S.updatedAt || 0;
-    if (file) await call(`/upload/drive/v3/files/${file.id}?uploadType=media`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body});
-    else {
-      const b = 'plan' + uid();
-      await call('/upload/drive/v3/files?uploadType=multipart', {method:'POST', headers:{'Content-Type':`multipart/related; boundary=${b}`},
-        body:`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:CONFIG.driveFile, parents:['appDataFolder']})}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--`});
+
+  async function signIn(){
+    if (!configured()) return say('أضيفي بيانات Firebase في أعلى الكود أولاً.');
+    init();
+    try {
+      await signInWithPopup(auth, provider);
+    } catch(e){
+      say('تعذّر تسجيل الدخول: ' + (e.message || e.code || 'حاولي مرة أخرى'));
     }
-    put('.sync', JSON.stringify({remote:stamp, local:stamp}));
-    done(stamp);
   }
-  function takeRemote(data){
-    put('.beforeSync', JSON.stringify(S));
-    S = data; lastContent = content(); save(); done(S.updatedAt||0); render();
+
+  async function signOutUser(){
+    if (!auth) return;
+    await signOut(auth);
+    user = null;
+    say('تم تسجيل الخروج. بياناتك باقية على هذا الجهاز.');
+    render();
   }
+
   async function sync(){
-    if (!signedIn()) return say(meta() ? 'انتهت الجلسة، سجّل الدخول للمزامنة.' : '');
-    if (busy){ again = true; return; }
+    if (!user || busy) return;
     busy = true; say('جارٍ المزامنة…');
     try {
-      const file = await find();
-      if (!file) await upload();
-      else {
-        const data = normalize(await (await call(`/drive/v3/files/${file.id}?alt=media`)).json());
-        const m = meta(), remote = data.updatedAt || 0;
-        const localChanged = !m || (S.updatedAt||0) !== m.local, remoteChanged = !m || remote !== m.remote;
-        const empty = !m && !Object.keys(S.days).length && !S.body.length && !S.revisions.length && !Object.keys(S.overrides).length;
-        if (empty || (!localChanged && remoteChanged)) takeRemote(data);
-        else if (localChanged && !remoteChanged) await upload(file);
-        else if (!localChanged) done(remote);
-        else choose(file, data);
+      const snap = await getDoc(ref());
+      if (!snap.exists()){
+        await setDoc(ref(), { data: JSON.stringify(S), updatedAt: S.updatedAt || Date.now() });
+      } else {
+        const remoteObj = snap.data();
+        const remoteTime = remoteObj.updatedAt || 0;
+        const localTime = S.updatedAt || 0;
+        if (remoteTime > localTime && remoteObj.data){
+          S = normalize(JSON.parse(remoteObj.data));
+          lastContent = content();
+          localStorage.setItem(CONFIG.storageKey, JSON.stringify(S));
+          render();
+        } else if (localTime > remoteTime){
+          await setDoc(ref(), { data: JSON.stringify(S), updatedAt: localTime });
+        }
       }
-    } catch(e){ say(e.message === 'auth' ? 'انتهت الجلسة، سجّل الدخول من جديد.' : 'تعذّرت المزامنة. بياناتك محفوظة على هذا الجهاز.'); }
+      say('تمت المزامنة ' + new Date().toLocaleTimeString('ar-u-nu-latn', {hour:'2-digit', minute:'2-digit'}));
+    } catch(e){
+      say('تعذّرت المزامنة. بياناتك محفوظة على هذا الجهاز.');
+    }
     busy = false;
-    if (again){ again = false; schedule(); }
   }
-  let conflict = null;
-  function choose(file, data){
-    conflict = {file, data}; say('توجد نسختان مختلفتان، اختر إحداهما.');
-    if (!$('#modal').hidden) return;
-    const when = t => t ? new Date(t).toLocaleString('ar-u-ca-gregory-nu-latn') : 'غير معروف';
-    modal(`<h2>أي نسخة تريد الإبقاء عليها؟</h2><p class="muted">النسخة الأخرى ستُستبدل.</p>
-      <div style="display:grid;gap:8px;margin-top:14px"><button data-act="keepCloud">نسخة Google (${when(data.updatedAt)})</button>
-      <button data-act="keepLocal">نسخة هذا الجهاز (${when(S.updatedAt)})</button><button class="primary" data-act="close">لاحقاً</button></div>`);
+
+  function schedule(){
+    if (!user) return;
+    clearTimeout(timer);
+    timer = setTimeout(sync, 2500);
   }
-  function schedule(){ if (typeof token === 'string' && signedIn()){ clearTimeout(timer); timer = setTimeout(sync, 2500); } }
+
   return {
-    id, signIn, sync, schedule, loadLib, signedIn,
-    status: () => status,
-    setId: v => { put('.clientId', v.trim() || null); loadLib(); },
-    signOut: () => { if (token) window.google?.accounts.oauth2.revoke(token); token = null; put('.sync', null); say('تم تسجيل الخروج. بياناتك باقية على هذا الجهاز.'); },
-    keepCloud: () => { if (conflict) takeRemote(conflict.data); },
-    keepLocal: () => { if (conflict) upload(conflict.file).catch(() => say('تعذّرت المزامنة.')); },
-    pending: () => !!meta()
+    init, signIn, signOut: signOutUser, sync, schedule,
+    configured,
+    signedIn: () => !!user,
+    userLabel: () => user ? (user.displayName || user.email || '') : '',
+    status: () => status
   };
 })();
 
@@ -457,7 +452,6 @@ const calOk = (r,p) => { const v = dayCal(r,p), g = calGoal(p); return v > 0 && 
 const foodScore = (r,p) => p.foodMode === 'meals' ? Math.min((r.meals||0)/p.meals, 1) : calOk(r,p) ? 1 : 0;
 const habitDone = (r,id) => id === 'veg' ? !!r.veg : !!r.done[id];
 
-// نسبة التزام اليوم (0..1). يوم الراحة لا يُحتسب
 function score(date){
   if (S.rest[date]) return null;
   const r = rec(date), p = planFor(date);
@@ -717,14 +711,13 @@ function vTips(){
 const NAMES = {calories:'السعرات',steps:'الخطوات',water:'الماء (مل)',bottles:'عدد العلب',bottleSize:'حجم العلبة',waterMode:'طريقة الماء',meals:'عدد الوجبات',foodMode:'طريقة الأكل',mealCals:'سعرات الوجبات',habits:'العادات',walkDays:'أيام المشي',pilatesDays:'أيام البيلاتس',resDays:'أيام المقاومة',cardioDays:'أيام الكارديو',skinAM:'روتين صباحي',skinPM:'روتين مسائي'};
 const show = (k,v) => k in SKIN ? (v?'مضاف':'محذوف') : k==='habits' ? v.map(h => esc(h.name)).join('، ') || 'لا شيء' : Array.isArray(v) ? v.map(i => DOW[i]).join('، ') || 'لا شيء' : k==='waterMode' ? (v==='ml'?'مل':'علب') : k==='foodMode' ? {calories:'بالسعرات',meals:'بالوجبات',mealsCal:'وجبات بسعراتها'}[v] : k==='mealCals' ? v.join('، ') : v;
 function cloudCard(){
-  const head = '<section class="card"><h3>حساب Google</h3><p class="muted">لحفظ تقدمك ومزامنته بين أجهزتك. الصور والفيديو تبقى على الجهاز.</p>';
+  const head = '<section class="card"><h3>حساب Google (Firebase)</h3><p class="muted">لحفظ تقدمك ومزامنته بين أجهزتك. الصور والفيديو تبقى على الجهاز.</p>';
   if (location.protocol === 'file:') return head + '<p class="banner">تسجيل الدخول لا يعمل من ملف على الجهاز. انشر الملف على رابط يبدأ بـ https ثم افتحه منه.</p></section>';
-  Cloud.loadLib();
   return `${head}<div class="row" style="margin-top:10px">${Cloud.signedIn()
-      ? '<button class="primary" data-act="syncNow">مزامنة الآن</button><button data-act="signOut">تسجيل الخروج</button>'
-      : `<button class="primary" data-act="signIn" ${Cloud.id()?'':'disabled'}>تسجيل الدخول بحساب Google</button>`}</div>
-    <p class="muted" id="syncStatus" role="status" style="margin-top:8px">${Cloud.status()}</p>
-    ${CONFIG.googleClientId ? '' : `<details ${Cloud.id()?'':'open'}><summary>إعداد الربط (مرة واحدة)</summary><label class="field">معرّف العميل (Client ID)<input id="clientId" dir="ltr" value="${esc(Cloud.id())}" placeholder="xxxx.apps.googleusercontent.com"></label></details>`}</section>`;
+      ? `<button class="primary" data-act="syncNow">مزامنة الآن</button><button data-act="signOut">تسجيل الخروج</button>`
+      : `<button class="primary" data-act="signIn" ${Cloud.configured()?'':'disabled'}>تسجيل الدخول بحساب Google</button>`}</div>
+    <p class="muted" id="syncStatus" role="status" style="margin-top:8px">${esc(Cloud.status())}</p>
+    ${Cloud.configured() ? '' : '<p class="muted" style="margin-top:6px">أضيفي بيانات Firebase في قسم CONFIG.firebase أعلى الكود لتفعيل الزر.</p>'}</section>`;
 }
 function vSet(){
   return `${cloudCard()}<section class="card"><label class="field">اسمك<input id="name" maxlength="40" value="${esc(S.name)}" placeholder="اكتب اسمك"></label></section>
@@ -786,13 +779,11 @@ function celebrate(el, big){
       {transform:`translate(${dx}px,${up+230}px) rotate(${Math.random()*900}deg)`,opacity:0}], {duration:900+Math.random()*600, easing:'cubic-bezier(.2,.6,.4,1)'}).onfinish = () => c.remove();
   }
 }
-// ينفّذ التغيير ثم يحتفل إن اكتمل شيء جديد
 function withCheer(selector, change){
   const before = doneKeys(); change();
   const added = doneKeys().filter(k => !before.includes(k));
   if (added.length) celebrate($(selector), added.includes('allDay'));
 }
-// زر الإنجاز: يملأ الهدف كاملاً، والضغط ثانية يرجع القيمة السابقة
 function fillGoal(id){
   const n = numDef(id), r = edit(sel), goal = n.goal*n.size, cur = r[n.key];
   r.before ||= {};
@@ -816,7 +807,6 @@ function ask(msg, fn){
 /* ---------- تعديل الجدول ---------- */
 let scope = 'day', draftHabits = [];
 const SCOPES = {day:'هذا اليوم', week:'هذا الأسبوع', all:'طول النظام'};
-// التعديلات الأسبوعية والدائمة لا تمس الأيام التي مضت
 const startOfChange = () => sel < fromStart(today()) ? fromStart(today()) : sel;
 const weekTargets = () => { const from = startOfChange(); return weekOf(sel).filter(d => d >= from); };
 const habitChecks = (all, active) => all.map(h => `<label><input type="checkbox" name="habit" value="${h.id}" ${active.includes(h.id)?'checked':''}>${esc(h.name)}</label>`).join('');
@@ -864,7 +854,6 @@ function goalsModal(){
   syncFood();
 }
 const mealInputs = list => list.map((v,i) => `<label>سعرات الوجبة ${i+1}<input type="number" name="mealCal" value="${v}" min="50" max="3000" step="any" required></label>`).join('');
-// إظهار حقول الطريقة المختارة فقط
 function syncFood(){
   const form = $('#goalForm'), mode = form.querySelector('[name=foodMode]:checked').value;
   form.querySelectorAll('[data-food]').forEach(el => {
@@ -874,7 +863,6 @@ function syncFood(){
   });
 }
 
-// تطبيق تعديل على نطاق محدد دون المساس بما قبله
 function applyPatch(patch, how){
   const keys = Object.keys(patch); if (!keys.length) return;
   if (how === 'all'){
@@ -990,11 +978,8 @@ const ACT = {
   close: () => closeModal(),
   signIn: () => Cloud.signIn(),
   syncNow: () => Cloud.sync(),
-  signOut: () => { Cloud.signOut(); render(); },
-  keepCloud: () => { closeModal(); Cloud.keepCloud(); },
-  keepLocal: () => { closeModal(); Cloud.keepLocal(); },
+  signOut: () => Cloud.signOut(),
   yes: () => { const fn = onConfirm; closeModal(); fn(); },
-
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) ACT[b.dataset.act](b.dataset); });
 document.addEventListener('toggle', e => { const k = e.target.dataset?.stat; if (k) e.target.open ? openStats.add(k) : openStats.delete(k); }, true);
@@ -1003,7 +988,6 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') closeModal();
   if (e.key === 'Enter' && e.target.id === 'newHabit'){ e.preventDefault(); ACT.addHabit(); }
 });
-// افتح القسم إن كان فيه حقل غير صالح
 document.addEventListener('invalid', e => { const d = e.target.closest('details'); if (d) d.open = true; }, true);
 document.addEventListener('input', e => {
   const t = e.target;
@@ -1024,8 +1008,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', async e => {
   const t = e.target;
-  if (t.id === 'clientId'){ Cloud.setId(t.value); render(); }
-  else if (t.name === 'foodMode') syncFood();
+  if (t.name === 'foodMode') syncFood();
   else if (t.dataset.meal) render();
   else if (t.id === 'pick' && isDate(t.value)){ sel = fromStart(t.value); render(); }
   else if (t.dataset.task){ withCheer(`[data-task="${t.dataset.task}"]`, () => { edit(sel).tasks.find(x => x.id === t.dataset.task).done = t.checked; save(); }); }
@@ -1047,7 +1030,6 @@ document.addEventListener('change', async e => {
     }
     save(); render();
   }
-
 });
 document.addEventListener('submit', e => {
   e.preventDefault();
@@ -1068,66 +1050,9 @@ document.addEventListener('submit', e => {
   }
 });
 
-save(); Cloud.loadLib(); render();
-</script>
-  <!-- زر تسجيل الدخول (مثال بسيط) -->
-<button id="googleSignInBtn">تسجيل الدخول باستخدام Google</button>
-<button id="signOutBtn" style="display:none;">تسجيل الخروج</button>
-<p id="userStatus"></p>
-
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-  import {
-    getAuth,
-    GoogleAuthProvider,
-    signInWithPopup,
-    signOut,
-    onAuthStateChanged
-  } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-
-  // ضعي هنا بيانات مشروعك من Firebase Console
-  const firebaseConfig = {
-    apiKey: "ضع_الـ_API_KEY_هنا",
-    authDomain: "ضع_الـ_AUTH_DOMAIN_هنا",
-    projectId: "ضع_الـ_PROJECT_ID_هنا",
-    appId: "ضع_الـ_APP_ID_هنا"
-  };
-
-  const app = initializeApp(firebaseConfig);
-  const auth = getAuth(app);
-  const provider = new GoogleAuthProvider();
-
-  const signInBtn = document.getElementById("googleSignInBtn");
-  const signOutBtn = document.getElementById("signOutBtn");
-  const userStatus = document.getElementById("userStatus");
-
-  // زر تسجيل الدخول
-  signInBtn.addEventListener("click", async () => {
-    try {
-      await signInWithPopup(auth, provider);
-    } catch (error) {
-      console.error("خطأ في تسجيل الدخول:", error);
-      alert("تعذّر تسجيل الدخول: " + error.message);
-    }
-  });
-
-  // زر تسجيل الخروج
-  signOutBtn.addEventListener("click", async () => {
-    await signOut(auth);
-  });
-
-  // متابعة حالة المستخدم تلقائياً
-  onAuthStateChanged(auth, (user) => {
-    if (user) {
-      userStatus.textContent = `مرحباً، ${user.displayName || user.email}`;
-      signInBtn.style.display = "none";
-      signOutBtn.style.display = "inline-block";
-    } else {
-      userStatus.textContent = "لم يتم تسجيل الدخول";
-      signInBtn.style.display = "inline-block";
-      signOutBtn.style.display = "none";
-    }
-  });
+save();
+Cloud.init();
+render();
 </script>
 </body>
 </html>
