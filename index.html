@@ -22,17 +22,14 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--acce
 :focus-visible{outline:3px solid var(--strong);outline-offset:2px}
 h1{font-size:1.2rem}h2{font-size:1.08rem}h3{font-size:.98rem}
 .wrap{max-width:760px;margin:auto;padding-inline:16px}
-header{padding-top:calc(10px + env(safe-area-inset-top));gap:10px}
+header{padding-top:calc(10px + env(safe-area-inset-top))}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .between{justify-content:space-between}
 .nowrap{flex-wrap:nowrap}
 .grow{flex:1;min-width:0}
 .muted{color:var(--muted);font-size:.86rem}
 .primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
-.pill{border-radius:99px;min-height:40px;font-size:.88rem;padding-inline:14px;white-space:nowrap}
-.auth-chip{display:inline-flex;align-items:center;gap:8px;max-width:210px}
-.auth-chip img{width:24px;height:24px;border-radius:50%;object-fit:cover;flex:none}
-.auth-chip span{overflow:hidden;text-overflow:ellipsis}
+.pill{border-radius:99px;min-height:40px;font-size:.88rem;padding-inline:16px}
 .icon{min-width:44px;padding:0;font-size:1.3rem;line-height:1}
 .x{border:0;background:transparent;color:var(--muted);min-width:36px;min-height:36px;padding:0;font-size:1.2rem}
 nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(8px + env(safe-area-inset-top)) 10px 8px}
@@ -45,6 +42,7 @@ main.fade{animation:fade .25s ease}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-top:12px;box-shadow:var(--shadow)}
 .section{font-size:.84rem;color:var(--muted);margin:22px 4px 0;font-weight:600}
+/* بطاقة ملوّنة: اللون --h والتشبع --s */
 .item{background:hsl(var(--h) var(--s) var(--tint-l));border-color:hsl(var(--h) var(--s) var(--edge-l))}
 .bar{height:7px;border-radius:9px;background:var(--line);overflow:hidden;margin-block:10px}
 .bar i{display:block;height:100%;width:var(--w,0%);background:hsl(var(--h) var(--s) var(--bar-l));border-radius:9px;transition:width .3s}
@@ -121,7 +119,7 @@ details[open]>summary::after{content:'−'}
 details.sec{border:0;padding:0;margin-top:18px}
 details.sec[open]{padding:0}
 details.sec>summary{font-size:.95rem;padding-inline:4px}
-.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tiles{display:grid;grid-template-columns:repeat(var(--cols,3),1fr);gap:8px}
 .tile{margin:0;padding:10px 6px;text-align:center;display:flex;flex-direction:column;align-items:center;min-width:0}
 .tile h3{font-size:.86rem}
 .tile .bar{align-self:stretch;height:5px;margin-block:4px 8px}
@@ -136,60 +134,30 @@ details.sec>summary{font-size:.95rem;padding-inline:4px}
 </head>
 <body>
 <div id="warn" role="alert" hidden></div>
-<header class="wrap row between nowrap">
-  <div class="grow">
-    <h1 id="hello">خطتي</h1>
-    <div class="muted" id="subhead"></div>
-  </div>
-  <div class="row nowrap">
-    <button class="pill primary" id="authBtn" data-act="googleLogin">دخول بقوقل</button>
-    <button class="pill" id="themeBtn" data-act="theme" aria-label="تبديل الوضع"></button>
-  </div>
-</header>
+<header class="wrap row between nowrap"><div class="grow"><h1 id="hello">خطتي</h1><div class="muted" id="subhead"></div></div><button class="pill" id="themeBtn" data-act="theme" aria-label="تبديل الوضع"></button></header>
 <nav id="tabs"></nav>
 <main class="wrap" id="view"></main>
 <input type="file" id="mediaInput" accept="image/*,video/*" multiple hidden>
 <div id="modal" hidden><div role="dialog" aria-modal="true" id="box"></div></div>
 
-<script type="module">
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
-import { getFirestore, doc, getDoc, setDoc } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
-
-const firebaseConfig = {
-  apiKey: "AIzaSyC_td9NpMlWySOXwda8im2WXnpMhRtz71o",
-  authDomain: "dietappme.firebaseapp.com",
-  projectId: "dietappme",
-  storageBucket: "dietappme.firebasestorage.app",
-  messagingSenderId: "18912554590",
-  appId: "1:18912554590:web:1a64dcfd623b845d9f0ecf",
-  measurementId: "G-BDCH89XJEN"
-};
-
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const dbCloud = getFirestore(app);
-const provider = new GoogleAuthProvider();
-provider.setCustomParameters({ prompt: 'select_account' });
-
-let currentUser = null;
-let cloudTimer = null;
-let applyingCloud = false;
-
+<script>
+/* ================= الإعدادات الافتراضية: عدّلها من هنا ================= */
 const CONFIG = {
   storageKey: 'myPlan.v1',
-  startDate: '2026-12-26',
-  weekStart: 6,
+  googleClientId: '',              // الصق معرّف العميل هنا، أو أدخله من «الإعدادات»
+  driveFile: 'my-plan.json',
+  startDate: '2026-12-26',          // لا يُحتسب ما قبله
+  weekStart: 6,                     // 6 = السبت
   plan: {
     calories: 1400,
     steps: 5000,
     skinAM: false, skinPM: false,
-    foodMode: 'calories',
+    foodMode: 'calories',           // 'calories' أو 'meals' أو 'mealsCal'
     meals: 3,
-    mealCals: [400,500,500],
-    waterMode: 'ml',
+    mealCals: [400,500,500],        // سعرات كل وجبة
+    waterMode: 'ml',                // 'ml' أو 'bottles'
     water: 2000, bottles: 4, bottleSize: 500,
-    walkDays: [0,1,2,3,5],
+    walkDays: [0,1,2,3,5],          // 0 = الأحد
     pilatesDays: [1,3],
     resDays: [], cardioDays: [],
     habits: [{id:'fast',name:'الصيام المتقطع'},{id:'sugar',name:'بدون سكر مضاف'},{id:'veg',name:'الخضروات والألياف'}]
@@ -211,6 +179,7 @@ const CONFIG = {
   ]
 };
 
+/* ================= أدوات ================= */
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
@@ -231,12 +200,13 @@ const SKIN = { skinAM:'روتين البشرة الصباحي', skinPM:'روتي
 const EX = { walk:'المشي', pilates:'البيلاتس', res:'المقاومة', cardio:'الكارديو' };
 const clip = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M20 11.5 12 19.5a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"/></svg>';
 
+/* ================= البيانات ================= */
 const fresh = () => ({
   app:'myPlan', version:2, tasksClosed:false, mealsOpen:false, name:'', targetWeight:null,
   theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
   weekStart: CONFIG.weekStart,
-  base: structuredClone(CONFIG.plan),
-  revisions: [],
+  base: structuredClone(CONFIG.plan),   // لا يتغير بعد الإنشاء
+  revisions: [],                        // {from, patch}
   overrides: {}, rest: {}, periods: [], days: {}, months: {}, body: [],
   tips: CONFIG.tips.map(([title,text], i) => ({id:'tip'+i, title, text, media:[]}))
 });
@@ -262,6 +232,7 @@ function normalize(raw){
   if (!raw || raw.app !== 'myPlan' || raw.version !== 2 || typeof raw.days !== 'object') throw new Error('bad');
   const s = fresh();
   if (['light','dark'].includes(raw.theme)) s.theme = raw.theme;
+  if (raw.updatedAt > 0) s.updatedAt = +raw.updatedAt;
   s.tasksClosed = !!raw.tasksClosed; s.mealsOpen = !!raw.mealsOpen;
   if ([0,1,6].includes(raw.weekStart)) s.weekStart = raw.weekStart;
   if (typeof raw.name === 'string') s.name = raw.name.slice(0,40);
@@ -293,6 +264,8 @@ function normalize(raw){
   if (Array.isArray(raw.tips)) s.tips = raw.tips.filter(t => t && safeId(t.id)).map(t => ({id:t.id, title:String(t.title||''), text:String(t.text||''), media:cleanMedia(t.media)}));
   return s;
 }
+
+// ترقية بيانات النسخة السابقة دون تغيير أهداف الأيام التي مضت
 function upgrade(v1){
   const n = fresh(), t = fromStart(today()), old = v1.base || {};
   const conv = p => { const o = {...p}; delete o.fasting; delete o.eatStart; delete o.eatEnd; return o; };
@@ -328,31 +301,108 @@ let S;
   }
 })();
 function warn(msg){ const w = $('#warn'); w.textContent = msg; w.hidden = false; }
-function clearWarn(){ const w = $('#warn'); w.textContent = ''; w.hidden = true; }
-
-function scheduleCloudSave(){
-  if (!currentUser || applyingCloud) return;
-  clearTimeout(cloudTimer);
-  cloudTimer = setTimeout(async () => {
-    try {
-      const ref = doc(dbCloud, 'users', currentUser.uid, 'plan', 'state');
-      await setDoc(ref, {
-        data: JSON.parse(JSON.stringify(S)),
-        email: currentUser.email || '',
-        displayName: currentUser.displayName || '',
-        updatedAt: Date.now()
-      }, { merge: true });
-    } catch (err) {
-      warn('تعذّر المزامنة السحابية. تحققي من قواعد Firestore.');
-    }
-  }, 600);
-}
-
+const content = () => JSON.stringify({...S, updatedAt:undefined});
+let lastContent = content();
 function save(){
+  const now = content();
+  if (now !== lastContent){ lastContent = now; S.updatedAt = Date.now(); Cloud.schedule(); }
   try { localStorage.setItem(CONFIG.storageKey, JSON.stringify(S)); }
-  catch(e){ warn('تعذّر الحفظ في هذا المتصفح. صدّر نسخة احتياطية قبل الإغلاق.'); }
-  scheduleCloudSave();
+  catch(e){ warn('تعذّر الحفظ في هذا المتصفح. سجّل الدخول بحساب Google من الإعدادات وزامن قبل الإغلاق.'); }
 }
+
+/* ---------- المزامنة مع Google Drive ----------
+   تُحفظ البيانات في مجلد خاص بالتطبيق داخل Drive (لا يرى التطبيق بقية ملفاتك) */
+const Cloud = (() => {
+  const KEY = CONFIG.storageKey, API = 'https://www.googleapis.com';
+  const get = k => { try { return localStorage.getItem(KEY+k); } catch(e){ return null; } };
+  const put = (k,v) => { try { v == null ? localStorage.removeItem(KEY+k) : localStorage.setItem(KEY+k, v); } catch(e){} };
+  const meta = () => { try { return JSON.parse(get('.sync')) || null; } catch(e){ return null; } };
+  let token = null, expires = 0, timer, busy = false, again = false, client, status = '';
+  const id = () => get('.clientId') || CONFIG.googleClientId;
+  const signedIn = () => token && Date.now() < expires;
+  const say = t => { status = t; const el = $('#syncStatus'); if (el) el.textContent = t; };
+  function loadLib(){
+    if (!id() || location.protocol === 'file:' || document.getElementById('gsi')) return;
+    const sc = document.createElement('script'); sc.id = 'gsi'; sc.async = true; sc.src = 'https://accounts.google.com/gsi/client';
+    sc.onerror = () => { sc.remove(); say('تعذّر الاتصال بخدمة Google.'); };
+    document.head.append(sc);
+  }
+  function signIn(){
+    if (!window.google?.accounts){ loadLib(); return say('جارٍ تحميل خدمة Google، اضغط مرة أخرى بعد لحظة.'); }
+    client = google.accounts.oauth2.initTokenClient({
+      client_id: id(), scope: 'https://www.googleapis.com/auth/drive.appdata',
+      callback: res => {
+        if (res.error || !res.access_token) return say('لم يكتمل تسجيل الدخول.');
+        token = res.access_token; expires = Date.now() + (res.expires_in - 60)*1000; render(); sync();
+      },
+      error_callback: () => say('أُغلقت نافذة الدخول قبل إكماله.')
+    });
+    client.requestAccessToken();
+  }
+  async function call(path, opt = {}){
+    const res = await fetch(API+path, {...opt, headers:{...opt.headers, Authorization:'Bearer '+token}});
+    if (res.status === 401){ token = null; throw new Error('auth'); }
+    if (!res.ok) throw new Error(res.status);
+    return res;
+  }
+  const find = async () => (await (await call(`/drive/v3/files?spaces=appDataFolder&fields=files(id)&q=${encodeURIComponent(`name='${CONFIG.driveFile}'`)}`)).json()).files[0];
+  const done = remote => { put('.sync', JSON.stringify({remote, local:S.updatedAt||0})); say('تمت المزامنة ' + new Date().toLocaleTimeString('ar-u-nu-latn', {hour:'2-digit', minute:'2-digit'})); };
+  async function upload(file){
+    const body = JSON.stringify(S), stamp = S.updatedAt || 0;
+    if (file) await call(`/upload/drive/v3/files/${file.id}?uploadType=media`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body});
+    else {
+      const b = 'plan' + uid();
+      await call('/upload/drive/v3/files?uploadType=multipart', {method:'POST', headers:{'Content-Type':`multipart/related; boundary=${b}`},
+        body:`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:CONFIG.driveFile, parents:['appDataFolder']})}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--`});
+    }
+    put('.sync', JSON.stringify({remote:stamp, local:stamp}));
+    done(stamp);
+  }
+  function takeRemote(data){
+    put('.beforeSync', JSON.stringify(S));
+    S = data; lastContent = content(); save(); done(S.updatedAt||0); render();
+  }
+  async function sync(){
+    if (!signedIn()) return say(meta() ? 'انتهت الجلسة، سجّل الدخول للمزامنة.' : '');
+    if (busy){ again = true; return; }
+    busy = true; say('جارٍ المزامنة…');
+    try {
+      const file = await find();
+      if (!file) await upload();
+      else {
+        const data = normalize(await (await call(`/drive/v3/files/${file.id}?alt=media`)).json());
+        const m = meta(), remote = data.updatedAt || 0;
+        const localChanged = !m || (S.updatedAt||0) !== m.local, remoteChanged = !m || remote !== m.remote;
+        const empty = !m && !Object.keys(S.days).length && !S.body.length && !S.revisions.length && !Object.keys(S.overrides).length;
+        if (empty || (!localChanged && remoteChanged)) takeRemote(data);
+        else if (localChanged && !remoteChanged) await upload(file);
+        else if (!localChanged) done(remote);
+        else choose(file, data);
+      }
+    } catch(e){ say(e.message === 'auth' ? 'انتهت الجلسة، سجّل الدخول من جديد.' : 'تعذّرت المزامنة. بياناتك محفوظة على هذا الجهاز.'); }
+    busy = false;
+    if (again){ again = false; schedule(); }
+  }
+  let conflict = null;
+  function choose(file, data){
+    conflict = {file, data}; say('توجد نسختان مختلفتان، اختر إحداهما.');
+    if (!$('#modal').hidden) return;
+    const when = t => t ? new Date(t).toLocaleString('ar-u-ca-gregory-nu-latn') : 'غير معروف';
+    modal(`<h2>أي نسخة تريد الإبقاء عليها؟</h2><p class="muted">النسخة الأخرى ستُستبدل.</p>
+      <div style="display:grid;gap:8px;margin-top:14px"><button data-act="keepCloud">نسخة Google (${when(data.updatedAt)})</button>
+      <button data-act="keepLocal">نسخة هذا الجهاز (${when(S.updatedAt)})</button><button class="primary" data-act="close">لاحقاً</button></div>`);
+  }
+  function schedule(){ if (typeof token === 'string' && signedIn()){ clearTimeout(timer); timer = setTimeout(sync, 2500); } }
+  return {
+    id, signIn, sync, schedule, loadLib, signedIn,
+    status: () => status,
+    setId: v => { put('.clientId', v.trim() || null); loadLib(); },
+    signOut: () => { if (token) window.google?.accounts.oauth2.revoke(token); token = null; put('.sync', null); say('تم تسجيل الخروج. بياناتك باقية على هذا الجهاز.'); },
+    keepCloud: () => { if (conflict) takeRemote(conflict.data); },
+    keepLocal: () => { if (conflict) upload(conflict.file).catch(() => say('تعذّرت المزامنة.')); },
+    pending: () => !!meta()
+  };
+})();
 
 /* ---------- تخزين الصور والفيديو (IndexedDB) ---------- */
 let dbp;
@@ -407,6 +457,7 @@ const calOk = (r,p) => { const v = dayCal(r,p), g = calGoal(p); return v > 0 && 
 const foodScore = (r,p) => p.foodMode === 'meals' ? Math.min((r.meals||0)/p.meals, 1) : calOk(r,p) ? 1 : 0;
 const habitDone = (r,id) => id === 'veg' ? !!r.veg : !!r.done[id];
 
+// نسبة التزام اليوم (0..1). يوم الراحة لا يُحتسب
 function score(date){
   if (S.rest[date]) return null;
   const r = rec(date), p = planFor(date);
@@ -436,7 +487,7 @@ function summary(dates){
   for (const d of due) for (const h of planFor(d).habits){
     const x = habits.get(h.id) || {name:h.name, n:0, ok:0}; x.n++; if (habitDone(rec(d),h.id)) x.ok++; habits.set(h.id, x);
   }
-  const steps = active.map(d => rec(d).steps).filter(v => v > 0);
+  const steps = active.filter(d => planFor(d).walk).map(d => rec(d).steps).filter(v => v > 0);
   return {
     due: due.length,
     overall: avg(due.map(score)),
@@ -471,6 +522,7 @@ function dayBtn(d, label = true){
     ${label?`<small>${DOW[toDate(d).getDay()].replace('ال','')}</small>`:''}<b>${toDate(d).getDate()}</b><span class="marks">${marks}</span></button>`;
 }
 
+/* ---------- اليوم ---------- */
 function numDef(id){
   const p = planFor(sel), r = rec(sel);
   if (id === 'water'){
@@ -547,7 +599,7 @@ function vDay(){
   ${ex ? `<h2 class="section">التمارين</h2><section class="card list">${ex}</section>` : ''}
   ${exempt(sel) ? '<div class="banner">التمارين غير محتسبة خلال هذه الأيام.</div>' : ''}
   <details class="sec" id="tasksec" ${S.tasksClosed?'':'open'}><summary>المهام</summary>
-    <div class="tiles">${numCard('water')}${p.foodMode==='mealsCal' ? mealsTile(p,r) : numCard(p.foodMode==='meals'?'meals':'calories')}${numCard('steps')}</div>
+    <div class="tiles" style="--cols:${p.walk?3:2}">${numCard('water')}${p.foodMode==='mealsCal' ? mealsTile(p,r) : numCard(p.foodMode==='meals'?'meals':'calories')}${p.walk ? numCard('steps') : ''}</div>
     ${p.foodMode==='mealsCal' && S.mealsOpen ? mealsList(p,r) : ''}</details>
   ${Object.keys(SKIN).some(k => p[k]) ? `<h2 class="section">العناية بالبشرة</h2><section class="card list">${Object.entries(SKIN).filter(([k]) => p[k]).map(([k,n]) => line(CONFIG.hues.skin, r.done[k]?1:0, n, '', toggle(k, r.done[k], n))).join('')}</section>` : ''}
   ${p.habits.length ? `<h2 class="section">العادات</h2><section class="card list">${p.habits.map(h => habitRow(h,r)).join('')}</section>` : ''}`}
@@ -560,6 +612,7 @@ function vDay(){
     ${gallery(r.media, 'day:'+sel)}<div style="margin-top:8px">${clipBtn('day:'+sel)}</div></section>`;
 }
 
+/* ---------- التقويم ---------- */
 const monthNav = () => `<div class="row between nowrap"><button class="icon" data-act="month" data-n="-1" aria-label="الشهر السابق" ${calMonth<=START.slice(0,7)?'disabled':''}>‹</button>
   <h2>${fmt(calMonth+'-01',{month:'long',year:'numeric'})}</h2><button class="icon" data-act="month" data-n="1" aria-label="الشهر التالي">›</button></div>`;
 function vCal(){
@@ -571,6 +624,7 @@ function vCal(){
     <button class="pill" data-act="today">اليوم الحالي</button></section>`;
 }
 
+/* ---------- الأسبوع ---------- */
 const openStats = new Set();
 const stat = (t, v, sub, ratio, hue) => `<details class="card item" data-stat="${t}" ${openStats.has(t)?'open':''} style="--h:${hue};--s:${sat(ratio||0)}"><summary>${t}</summary><div class="big">${v}</div><div class="muted">${sub}</div></details>`;
 function vWeek(){
@@ -592,6 +646,7 @@ function vWeek(){
   </div>`;
 }
 
+/* ---------- التقدم ---------- */
 function highlights(dates){
   const m = summary(dates), out = [];
   let run = 0, best = 0;
@@ -646,6 +701,7 @@ function vMonth(){
         <p class="muted">الرقم الصغير هو الفرق عن أول قراءة.</p>`:''}</section>`;
 }
 
+/* ---------- النصائح ---------- */
 function vTips(){
   return `<p class="section">تُكتب مرة واحدة وتعدّلها متى شئت.</p>
     ${S.tips.map(t => t.id === tipEdit
@@ -657,42 +713,31 @@ function vTips(){
     <button class="primary" style="width:100%;margin-top:14px" data-act="addTip">إضافة قسم</button>`;
 }
 
+/* ---------- الإعدادات ---------- */
 const NAMES = {calories:'السعرات',steps:'الخطوات',water:'الماء (مل)',bottles:'عدد العلب',bottleSize:'حجم العلبة',waterMode:'طريقة الماء',meals:'عدد الوجبات',foodMode:'طريقة الأكل',mealCals:'سعرات الوجبات',habits:'العادات',walkDays:'أيام المشي',pilatesDays:'أيام البيلاتس',resDays:'أيام المقاومة',cardioDays:'أيام الكارديو',skinAM:'روتين صباحي',skinPM:'روتين مسائي'};
 const show = (k,v) => k in SKIN ? (v?'مضاف':'محذوف') : k==='habits' ? v.map(h => esc(h.name)).join('، ') || 'لا شيء' : Array.isArray(v) ? v.map(i => DOW[i]).join('، ') || 'لا شيء' : k==='waterMode' ? (v==='ml'?'مل':'علب') : k==='foodMode' ? {calories:'بالسعرات',meals:'بالوجبات',mealsCal:'وجبات بسعراتها'}[v] : k==='mealCals' ? v.join('، ') : v;
+function cloudCard(){
+  const head = '<section class="card"><h3>حساب Google</h3><p class="muted">لحفظ تقدمك ومزامنته بين أجهزتك. الصور والفيديو تبقى على الجهاز.</p>';
+  if (location.protocol === 'file:') return head + '<p class="banner">تسجيل الدخول لا يعمل من ملف على الجهاز. انشر الملف على رابط يبدأ بـ https ثم افتحه منه.</p></section>';
+  Cloud.loadLib();
+  return `${head}<div class="row" style="margin-top:10px">${Cloud.signedIn()
+      ? '<button class="primary" data-act="syncNow">مزامنة الآن</button><button data-act="signOut">تسجيل الخروج</button>'
+      : `<button class="primary" data-act="signIn" ${Cloud.id()?'':'disabled'}>تسجيل الدخول بحساب Google</button>`}</div>
+    <p class="muted" id="syncStatus" role="status" style="margin-top:8px">${Cloud.status()}</p>
+    ${CONFIG.googleClientId ? '' : `<details ${Cloud.id()?'':'open'}><summary>إعداد الربط (مرة واحدة)</summary><label class="field">معرّف العميل (Client ID)<input id="clientId" dir="ltr" value="${esc(Cloud.id())}" placeholder="xxxx.apps.googleusercontent.com"></label></details>`}</section>`;
+}
 function vSet(){
-  return `<section class="card"><h3>الحساب والمزامنة</h3>
-    <p class="muted">${currentUser ? `مسجّل دخول: ${esc(currentUser.email || currentUser.displayName || '')} — بياناتك متزامنة سحابياً.` : 'أنتِ حالياً على التخزين المحلي. اضغطي «دخول بقوقل» لحفظ بياناتك ومزامنتها عبر الأجهزة.'}</p>
-    <div class="row" style="margin-top:10px">${currentUser ? '<button class="pill" data-act="googleLogout">تسجيل الخروج</button>' : '<button class="pill primary" data-act="googleLogin">تسجيل الدخول بقوقل</button>'}</div></section>
-    <section class="card"><label class="field">اسمك<input id="name" maxlength="40" value="${esc(S.name)}" placeholder="اكتب اسمك"></label></section>
+  return `${cloudCard()}<section class="card"><label class="field">اسمك<input id="name" maxlength="40" value="${esc(S.name)}" placeholder="اكتب اسمك"></label></section>
     <section class="card"><label class="field">بداية الأسبوع<select id="weekStart">${[6,0,1].map(i => `<option value="${i}" ${S.weekStart===i?'selected':''}>${DOW[i]}</option>`).join('')}</select></label></section>
-    <section class="card"><h3>النسخ الاحتياطي</h3><p class="muted">نسخة JSON تشمل بياناتك والصور والفيديو المخزنة في هذا الجهاز.</p>
-      <div class="row" style="margin-top:8px"><button class="primary" data-act="export">تصدير JSON</button><button data-act="import">استيراد JSON</button><input type="file" id="file" accept=".json,application/json" hidden></div></section>
     <section class="card"><h3>سجل تعديلات الجدول</h3>${S.revisions.map(r => `<p class="muted"><b>من ${r.from}:</b> ${Object.entries(r.patch).map(([k,v]) => `${NAMES[k]}: ${show(k,v)}`).join(' · ')}</p>`).join('') || '<p class="muted">لا توجد تعديلات بعد.</p>'}</section>`;
 }
 
 const VIEWS = {day:vDay, cal:vCal, week:vWeek, month:vMonth, tips:vTips, set:vSet};
-function renderAuthHeader(){
-  const btn = $('#authBtn');
-  if (!btn) return;
-  if (currentUser){
-    const label = currentUser.displayName || currentUser.email || 'حسابي';
-    btn.className = 'pill auth-chip';
-    btn.dataset.act = 'googleLogout';
-    btn.title = 'تسجيل الخروج';
-    btn.innerHTML = `${currentUser.photoURL ? `<img src="${esc(currentUser.photoURL)}" alt="">` : ''}<span>${esc(label)}</span>`;
-  } else {
-    btn.className = 'pill primary';
-    btn.dataset.act = 'googleLogin';
-    btn.title = 'تسجيل الدخول بحساب قوقل';
-    btn.textContent = 'دخول بقوقل';
-  }
-}
 function render(){
   document.documentElement.dataset.theme = S.theme;
   $('#hello').textContent = S.name ? `أهلاً ${S.name}` : 'خطتي';
   $('#subhead').textContent = fmt(today(),{weekday:'long',day:'numeric',month:'long'});
   $('#themeBtn').textContent = S.theme === 'dark' ? 'فاتح' : 'داكن';
-  renderAuthHeader();
   $('#tabs').innerHTML = `<div>${Object.entries(TABS).map(([k,v]) => `<button data-act="tab" data-t="${k}" aria-selected="${k===tab}">${v}</button>`).join('')}</div>`;
   $('#view').innerHTML = VIEWS[tab]();
   hydrate();
@@ -714,13 +759,14 @@ function setNum(id, raw){
   save(); refresh(id);
 }
 
+/* ================= الاحتفال ================= */
 function doneKeys(){
   const r = rec(sel), p = planFor(sel), out = [];
   for (const [k,v] of Object.entries(r.done)) if (v) out.push(k);
   if (r.veg) out.push('veg');
   for (const t of r.tasks||[]) if (t.done) out.push('task'+t.id);
   if ((r.water||0) >= waterGoal(p)) out.push('water');
-  if ((r.steps||0) >= p.steps) out.push('steps');
+  if (p.walk && r.steps >= p.steps) out.push('steps');
   if (p.foodMode === 'meals' && r.meals >= p.meals) out.push('meals');
   if (p.foodMode === 'calories' && r.cal >= p.calories && calOk(r,p)) out.push('calories');
   (r.mealCal||[]).forEach((v,i) => { if (v > 0) out.push('meal'+i); });
@@ -740,11 +786,13 @@ function celebrate(el, big){
       {transform:`translate(${dx}px,${up+230}px) rotate(${Math.random()*900}deg)`,opacity:0}], {duration:900+Math.random()*600, easing:'cubic-bezier(.2,.6,.4,1)'}).onfinish = () => c.remove();
   }
 }
+// ينفّذ التغيير ثم يحتفل إن اكتمل شيء جديد
 function withCheer(selector, change){
   const before = doneKeys(); change();
   const added = doneKeys().filter(k => !before.includes(k));
   if (added.length) celebrate($(selector), added.includes('allDay'));
 }
+// زر الإنجاز: يملأ الهدف كاملاً، والضغط ثانية يرجع القيمة السابقة
 function fillGoal(id){
   const n = numDef(id), r = edit(sel), goal = n.goal*n.size, cur = r[n.key];
   r.before ||= {};
@@ -755,6 +803,7 @@ function fillGoal(id){
   save(); render();
 }
 
+/* ================= النوافذ ================= */
 function modal(html){ $('#box').innerHTML = html; $('#modal').hidden = false; $('#box').scrollTop = 0; }
 const closeModal = () => { $('#modal').hidden = true; $('#box').innerHTML = ''; };
 const notice = msg => modal(`<p>${msg}</p><button class="pill primary" data-act="close" style="margin-top:14px">حسناً</button>`);
@@ -764,8 +813,10 @@ function ask(msg, fn){
   modal(`<p>${msg}</p><div class="row" style="margin-top:16px"><button class="pill primary" data-act="yes">تأكيد</button><button class="pill" data-act="close">إلغاء</button></div>`);
 }
 
+/* ---------- تعديل الجدول ---------- */
 let scope = 'day', draftHabits = [];
 const SCOPES = {day:'هذا اليوم', week:'هذا الأسبوع', all:'طول النظام'};
+// التعديلات الأسبوعية والدائمة لا تمس الأيام التي مضت
 const startOfChange = () => sel < fromStart(today()) ? fromStart(today()) : sel;
 const weekTargets = () => { const from = startOfChange(); return weekOf(sel).filter(d => d >= from); };
 const habitChecks = (all, active) => all.map(h => `<label><input type="checkbox" name="habit" value="${h.id}" ${active.includes(h.id)?'checked':''}>${esc(h.name)}</label>`).join('');
@@ -813,6 +864,7 @@ function goalsModal(){
   syncFood();
 }
 const mealInputs = list => list.map((v,i) => `<label>سعرات الوجبة ${i+1}<input type="number" name="mealCal" value="${v}" min="50" max="3000" step="any" required></label>`).join('');
+// إظهار حقول الطريقة المختارة فقط
 function syncFood(){
   const form = $('#goalForm'), mode = form.querySelector('[name=foodMode]:checked').value;
   form.querySelectorAll('[data-food]').forEach(el => {
@@ -821,6 +873,8 @@ function syncFood(){
     el.querySelectorAll('input').forEach(i => i.disabled = !on);
   });
 }
+
+// تطبيق تعديل على نطاق محدد دون المساس بما قبله
 function applyPatch(patch, how){
   const keys = Object.keys(patch); if (!keys.length) return;
   if (how === 'all'){
@@ -876,25 +930,9 @@ function removeModal(){
     <div style="display:grid;gap:8px;margin-top:14px">${Object.entries(SCOPES).filter(([k]) => k !== 'week' || weekTargets().length).map(([k,n]) => `<button data-act="doRemove" data-s="${k}">${n}</button>`).join('')}<button class="primary" data-act="close">إلغاء</button></div>`);
 }
 
+/* ================= الأحداث ================= */
 function go(t){ tab = t; tipEdit = null; render(); scrollTo(0,0); const v = $('#view'); v.classList.remove('fade'); void v.offsetWidth; v.classList.add('fade'); }
 const ACT = {
-  googleLogin: async () => {
-    clearWarn();
-    try {
-      await signInWithPopup(auth, provider);
-    } catch (err) {
-      if (err?.code === 'auth/popup-blocked' || err?.code === 'auth/operation-not-supported-in-this-environment') {
-        await signInWithRedirect(auth, provider);
-      } else if (err?.code !== 'auth/popup-closed-by-user') {
-        notice(`تعذّر تسجيل الدخول بقوقل: ${esc(err?.message || '')}`);
-      }
-    }
-  },
-  googleLogout: async () => {
-    clearTimeout(cloudTimer);
-    await signOut(auth);
-    render();
-  },
   theme: () => { S.theme = S.theme === 'dark' ? 'light' : 'dark'; save(); render(); },
   tab: d => { if (d.t === 'cal' || d.t === 'month') calMonth = sel.slice(0,7); go(d.t); },
   go: d => { sel = d.date; go('day'); },
@@ -950,22 +988,13 @@ const ACT = {
   },
   clearOverride: () => { delete S.overrides[sel]; save(); closeModal(); render(); },
   close: () => closeModal(),
+  signIn: () => Cloud.signIn(),
+  syncNow: () => Cloud.sync(),
+  signOut: () => { Cloud.signOut(); render(); },
+  keepCloud: () => { closeModal(); Cloud.keepCloud(); },
+  keepLocal: () => { closeModal(); Cloud.keepLocal(); },
   yes: () => { const fn = onConfirm; closeModal(); fn(); },
-  import: () => $('#file').click(),
-  export: async () => {
-    const media = {};
-    for (const m of [...Object.values(S.days).flatMap(r => r.media||[]), ...S.tips.flatMap(t => t.media)]){
-      try {
-        const blob = await idb('readonly', s => s.get(m.id));
-        if (blob) media[m.id] = await new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(blob); });
-      } catch(e){ return notice('تعذّر قراءة أحد المرفقات، فلم تُصدَّر النسخة.'); }
-    }
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify({...S, mediaFiles:media})], {type:'application/json'}));
-    a.download = `my-plan-backup-${today()}.json`;
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  }
+
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) ACT[b.dataset.act](b.dataset); });
 document.addEventListener('toggle', e => { const k = e.target.dataset?.stat; if (k) e.target.open ? openStats.add(k) : openStats.delete(k); }, true);
@@ -974,6 +1003,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') closeModal();
   if (e.key === 'Enter' && e.target.id === 'newHabit'){ e.preventDefault(); ACT.addHabit(); }
 });
+// افتح القسم إن كان فيه حقل غير صالح
 document.addEventListener('invalid', e => { const d = e.target.closest('details'); if (d) d.open = true; }, true);
 document.addEventListener('input', e => {
   const t = e.target;
@@ -994,7 +1024,8 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', async e => {
   const t = e.target;
-  if (t.name === 'foodMode') syncFood();
+  if (t.id === 'clientId'){ Cloud.setId(t.value); render(); }
+  else if (t.name === 'foodMode') syncFood();
   else if (t.dataset.meal) render();
   else if (t.id === 'pick' && isDate(t.value)){ sel = fromStart(t.value); render(); }
   else if (t.dataset.task){ withCheer(`[data-task="${t.dataset.task}"]`, () => { edit(sel).tasks.find(x => x.id === t.dataset.task).done = t.checked; save(); }); }
@@ -1016,19 +1047,7 @@ document.addEventListener('change', async e => {
     }
     save(); render();
   }
-  else if (t.id === 'file' && t.files[0]){
-    const file = t.files[0]; t.value = '';
-    try {
-      const raw = JSON.parse(await file.text()), data = normalize(raw);
-      ask('سيحل محتوى النسخة محل جميع بياناتك الحالية. متابعة؟', async () => {
-        for (const [id,url] of Object.entries(raw.mediaFiles||{})){
-          if (!safeId(id) || !/^data:(image|video)\//.test(url)) continue;
-          try { const blob = await (await fetch(url)).blob(); await idb('readwrite', s => s.put(blob, id)); } catch(err){ warn('تعذّر استرجاع بعض المرفقات.'); }
-        }
-        S = data; save(); render();
-      });
-    } catch(err){ notice('الملف ليس نسخة احتياطية صالحة لهذا التطبيق.'); }
-  }
+
 });
 document.addEventListener('submit', e => {
   e.preventDefault();
@@ -1049,35 +1068,7 @@ document.addEventListener('submit', e => {
   }
 });
 
-onAuthStateChanged(auth, async (user) => {
-  currentUser = user;
-  if (user){
-    applyingCloud = true;
-    try {
-      const ref = doc(dbCloud, 'users', user.uid, 'plan', 'state');
-      const snap = await getDoc(ref);
-      if (snap.exists() && snap.data()?.data){
-        S = normalize(snap.data().data);
-        localStorage.setItem(CONFIG.storageKey, JSON.stringify(S));
-      } else {
-        await setDoc(ref, {
-          data: JSON.parse(JSON.stringify(S)),
-          email: user.email || '',
-          displayName: user.displayName || '',
-          updatedAt: Date.now()
-        }, { merge: true });
-      }
-      clearWarn();
-    } catch (err) {
-      warn('تعذّر قراءة البيانات السحابية. تحققي من إعدادات Firestore.');
-    } finally {
-      applyingCloud = false;
-    }
-  }
-  render();
-});
-
-save(); render();
+save(); Cloud.loadLib(); render();
 </script>
 </body>
 </html>
